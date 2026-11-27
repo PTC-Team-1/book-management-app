@@ -12,17 +12,24 @@ class BookRequestController extends Controller
 {
     public function index(Request $request): View
     {
-        return view('book-requests.index', [
-            'bookRequests' => BookRequest::query()
-                ->withCount('likes')
-                ->withCount([
-                    'likes as liked_by_me_count' => fn (Builder $query) => $query
-                        ->where('user_id', $request->user()->id),
-                ])
-                ->latest()
-                ->paginate(10),
-            'statuses' => BookRequest::STATUSES,
-        ]);
+        // 書籍リクエストのデータと書籍リクエストに対してのいいねの数と自分がいいねをしているかどうか取得している
+        $bookRequests = BookRequest::query()
+            ->withCount('likes')
+            ->withExists([
+                'likes as liked_by_me' => fn(Builder $query) => $query
+                    ->where('user_id', $request->user()->id),
+            ])
+            ->latest()
+            ->paginate(10);
+
+        $statuses = BookRequest::STATUSES;
+
+        $data = [
+            'bookRequests' => $bookRequests,
+            'statuses' => $statuses,
+        ];
+
+        return view('book-requests.index', $data);
     }
 
     public function store(Request $request): RedirectResponse

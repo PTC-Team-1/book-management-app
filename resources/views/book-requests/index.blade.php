@@ -102,10 +102,10 @@
                                 @csrf
                                 <button
                                     type="submit"
-                                    class="btn btn-sm {{ $bookRequest->liked_by_me_count > 0 ? 'btn-primary' : 'btn-outline-primary' }}"
-                                    aria-pressed="{{ $bookRequest->liked_by_me_count > 0 ? 'true' : 'false' }}"
-                                    aria-label="{{ $bookRequest->liked_by_me_count > 0 ? 'いいねを取り消す' : 'いいね' }}"
-                                    title="{{ $bookRequest->liked_by_me_count > 0 ? 'いいねを取り消す' : 'いいね' }}"
+                                    class="btn btn-sm {{ $bookRequest->liked_by_me ? 'btn-primary' : 'btn-outline-primary' }}"
+                                    aria-pressed="{{ $bookRequest->liked_by_me ? 'true' : 'false' }}"
+                                    aria-label="{{ $bookRequest->liked_by_me ? 'いいねを取り消す' : 'いいね' }}"
+                                    title="{{ $bookRequest->liked_by_me ? 'いいねを取り消す' : 'いいね' }}"
                                     data-like-button
                                 >
                                     <span class="book-request-like-icon" aria-hidden="true">👍</span>
