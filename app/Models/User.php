@@ -18,6 +18,9 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const ROLE_ADMIN = 'admin';
+    public const ROLE_GENERAL = 'general';
+
     /**
      * Get the attributes that should be cast.
      *
@@ -49,5 +52,10 @@ class User extends Authenticatable
     public function bookRequests(): HasMany
     {
         return $this->hasMany(BookRequest::class);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
     }
 }
