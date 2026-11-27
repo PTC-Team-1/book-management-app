@@ -26,12 +26,8 @@
 
         <div class="card-body p-4">
 
-            <form action="{{ route('books.comments.update') }}" method="POST">
+            <form action="{{ route('books.comments.update', ['comment' => $comment->id]) }}" method="POST">
                 @csrf
-
-                <input type="hidden" name="id" value="{{ $comment->id }}">
-                <input type="hidden" name="user_id" value="{{ $user_id }}">
-                <input type="hidden" name="book_id" value="{{ $book_id }}">
 
                 <div class="row g-4">
 

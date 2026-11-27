@@ -162,9 +162,9 @@
                             {{ $comment->user->name}}
                         </div>
 
-                        @if (Auth::user()->id === $comment->user->id || Auth::user()->role === 'admin')
+                        @if (Auth::user()->id === $comment->user->id || Auth::user()->isAdmin())
                             <div class="d-flex gap-2">
-                                <a href="/books/comments/edit?comment_id={{ $comment->id }}&book_id={{ $book['id'] }}&user_id={{ $comment->user->id }}"
+                                <a href="{{ route('books.comments.edit', ['comment' => $comment->id]) }}"
                                 class="btn btn-outline-primary btn-sm">
                                     編集
                                 </a>
