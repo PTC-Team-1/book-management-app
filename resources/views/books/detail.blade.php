@@ -169,7 +169,7 @@
                                     編集
                                 </a>
 
-                                <a href="/books/comments/erase?comment_id={{ $comment->id }}&book_id={{ $book['id'] }}&user_id=4"
+                                <a href="{{ route('books.comments.delete.confirm', ['comment' => $comment->id]) }}"
                                 class="btn btn-outline-danger btn-sm">
                                     削除
                                 </a>

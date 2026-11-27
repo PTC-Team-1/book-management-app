@@ -96,28 +96,36 @@ class CommentController extends Controller
             ->with('success', 'コメントを更新しました');
     }
 
-    public function erase(Request $request)
+    public function erase(Request $request, Comment $comment)
     {
+        // ページアクセスの権限のチェック
+        $commentOwnerId = $comment->user->id;
+        $user = $request->user();
+        if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
+            return redirect()
+                ->route('home');
+        }
 
-        $commentId = $request->query('comment_id');
-        $bookId = $request->query('book_id');
-        $userId = $request->query('user_id');
-        $commentData = Comment::find($commentId);
+        $bookId = $comment->book->id;
         $data = [
-            'comment' => $commentData,
+            'comment' => $comment,
+            'user_id' => $commentOwnerId,
             'book_id' => $bookId,
-            'user_id' => $userId
         ];
+
         return view('comments.erase', $data);
     }
 
-    public function delete(Request $request, ActivityLogger $activityLogger)
+    public function delete(Request $request, Comment $comment, ActivityLogger $activityLogger)
     {
-        $validatedData = $request->validate([
-            'id' => 'required | exists:comments,id',
-        ]);
+        // アクションの権限チェック
+        $commentOwnerId = $comment->user->id;
+        $user = $request->user();
+        if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
+            return redirect()
+                ->route('home');
+        }
 
-        $comment = Comment::find($validatedData['id']);
         $comment->delete();
 
         $activityLogger->record(
@@ -126,10 +134,10 @@ class CommentController extends Controller
             ActivityLog::SUBJECT_COMMENT,
             $comment->id,
         );
-        $data = [
-            'comment' => $comment
-        ];
 
-        return view('comments.delete', $data);
+        $bookId = $comment->book->id;
+        return redirect()
+            ->route('books.detail', ['book' => $bookId])
+            ->with('success', 'コメントを削除しました');
     }
 }
