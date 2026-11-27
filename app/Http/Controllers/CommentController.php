@@ -7,7 +7,6 @@ use App\Models\Book;
 use App\Models\Comment;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class CommentController extends Controller
 {
@@ -23,32 +22,28 @@ class CommentController extends Controller
     public function store(Request $request, Book $book, ActivityLogger $activityLogger)
     {
         $validatedData = $request->validate([
-            'content' => 'required | string | min:1 | max:1000',
-            'rating' => 'required | integer | between:1,5',
+            'content' => ['required', 'string', 'min:1', 'max:1000'],
+            'rating' => ['required', 'integer', 'between:1,5'],
         ]);
 
-        $user = Auth::user();
+        $user = $request->user();
 
-        $comment = new Comment();
-        $comment->content = $validatedData['content'];
-        $comment->user_id = $user->id;
-        $comment->book_id = $book->id;
-
-        $comment->save();
+        $comment = $book->comments()->create([
+            'content' => $validatedData['content'],
+            'rating' => $validatedData['rating'],
+            'user_id' => $user->id,
+        ]);
 
         $activityLogger->record(
-            $request->user(),
+            $user,
             ActivityLog::ACTION_CREATED,
             ActivityLog::SUBJECT_COMMENT,
             $comment->id,
         );
 
-        $data = [
-            'comment' => $validatedData,
-            'book' => $book,
-        ];
-
-        return view('comments.store', $data);
+        return redirect()
+            ->route('books.detail', ['book' => $book->id])
+            ->with('success', 'コメントを投稿しました');
     }
 
     public function edit(Request $request)
