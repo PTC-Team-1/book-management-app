@@ -12,14 +12,18 @@ class AdminBookRequestController extends Controller
 {
     public function index(): View
     {
-        return view('book-requests.admin.index', [
-            'bookRequests' => BookRequest::query()
-                ->with('user')
-                ->withCount('likes')
-                ->latest()
-                ->paginate(20),
+        $bookRequests = BookRequest::query()
+            ->with('user')
+            ->withCount('likes')
+            ->latest()
+            ->paginate(20);
+
+        $data = [
+            'bookRequests' =>  $bookRequests,
             'statuses' => BookRequest::STATUSES,
-        ]);
+        ];
+
+        return view('book-requests.admin.index', $data);
     }
 
     public function update(Request $request, BookRequest $bookRequest): RedirectResponse
@@ -29,10 +33,12 @@ class AdminBookRequestController extends Controller
             'admin_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $bookRequest->status = $validatedData['status'];
-        $bookRequest->admin_note = $validatedData['admin_note'] ?? null;
-        $bookRequest->save();
-
+        error_log($validatedData['status']);
+        $bookRequest->update([
+            'status' => $validatedData['status'],
+            'admin_note' => $validatedData['admin_note'] ?? null,
+        ]);
+        
         if ($bookRequest->isPurchased()) {
             return redirect()
                 ->route('admin.books.create');

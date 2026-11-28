@@ -60,10 +60,9 @@
                                     </td>
                                     <td>{{ $bookRequest->user->name }}</td>
                                     <td>
-                                        <form action="{{ route('admin.book-requests.update', $bookRequest) }}"
+                                        <form action="{{ route('admin.book-requests.update', $bookRequest->id) }}"
                                             method="POST" class="d-grid gap-2">
                                             @csrf
-                                            @method('PATCH')
                                             <label class="visually-hidden" for="status-{{ $bookRequest->id }}">
                                                 {{ $bookRequest->title }}の対応状況
                                             </label>
