@@ -52,7 +52,7 @@
                                 <tr>
                                     <td>
                                         <div class="fw-semibold">
-                                            <a href="{{ route('books.detail', ['book' => $bookRentalRequest->book->id]) }}">
+                                            <a href="{{ route('books.detail', ['book' => $bookRentalRequest->book]) }}">
                                                 {{ $bookRentalRequest->book->title }}
                                             </a>
                                         </div>
@@ -79,9 +79,8 @@
 
                                     <td class="col-actions">
                                         <div class="d-flex align-items-center justify-content-center gap-2">
-                                            <form action="{{ route('admin.books.rentals.request.approve') }}" method="post" class="d-inline">
+                                            <form action="{{ route('admin.books.rentals.request.approve', ['bookRentalRequest' => $bookRentalRequest->id]) }}" method="post" class="d-inline">
                                                 @csrf
-                                                <input type="hidden" name="rental_request_id" value="{{ $rentalRequest->id }}">
                                                 <button type="submit" class="btn btn-success btn-sm">
                                                     許可
                                                 </button>

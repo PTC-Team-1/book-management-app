@@ -86,7 +86,7 @@
                     </a>
 
                     <a href="{{ route('admin.books.rentals.request.index') }}"
-                       @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.request.create')])>
+                       @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.request.index')])>
                         書籍貸出申請
                     </a>
 
