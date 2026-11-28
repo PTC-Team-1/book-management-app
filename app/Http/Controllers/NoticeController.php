@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notice;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -46,7 +45,7 @@ class NoticeController extends Controller
         return redirect(route('notices.index'));
     }
 
-    public function erase(Notice $notice)
+    public function delete(Notice $notice)
     {
         $notice->delete();
 
