@@ -35,33 +35,32 @@ class BookController extends Controller
     public function store(Request $request, ActivityLogger $activityLogger)
     {
         $validatedData = $request->validate([
-            'title' => 'required | string | min:1 | max:100',
-            'author' => 'nullable | string',
-            'publisher' => 'nullable | string',
-            'published_date' => 'nullable | date',
-            'isbn' => 'nullable | string',
-            'description' => 'nullable | string',
-            'cover_image' => 'nullable | image | max:2048',
-            'category_id' => 'nullable | integer',
+            'title' => ['required', 'string', 'max:100'],
+            'author' => ['nullable', 'string'],
+            'publisher' => ['nullable', 'string'],
+            'published_date' => ['nullable', 'date'],
+            'isbn' => ['nullable', 'string'],
+            'description' => ['nullable', 'string'],
+            'cover_image' => ['nullable', 'image', 'max:2048'],
+            'category_id' => ['nullable', 'integer'],
         ]);
 
-        $book = new Book();
-        $book->title = $validatedData['title'];
-        $book->author = $validatedData['author'];
-        $book->publisher = $validatedData['publisher'];
-        $book->isbn = $validatedData['isbn'];
-        $book->published_date = $validatedData['published_date'];
-        $book->description = $validatedData['description'];
-        $book->rental_status_id = RentalStatus::AVAILABLE;
-        $book->category_id = $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE;
-
+        $path = null;
         if ($request->hasFile('cover_image')) {
             $path = $request->file('cover_image')->store('books', 'public');
-
-            $book->cover_image_path = $path;
         }
 
-        $book->save();
+        $book = Book::create([
+            'title' => $validatedData['title'],
+            'author' => $validatedData['author'] ?? null,
+            'publisher' => $validatedData['publisher'] ?? null,
+            'published_date' => $validatedData['published_date'] ?? null,
+            'isbn' => $validatedData['isbn'] ?? null,
+            'description' => $validatedData['description'] ?? null,
+            'rental_status_id' => RentalStatus::AVAILABLE,
+            'category_id' => $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE,
+            'cover_image_path' => $path,
+        ]);
 
         $activityLogger->record(
             $request->user(),
