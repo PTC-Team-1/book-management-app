@@ -26,7 +26,7 @@
         <div class="container py-2">
             <div class="header-main-row d-flex justify-content-between align-items-center py-3">
 
-                <a href="/"
+                <a href="{{ route('home') }}"
                    class="navbar-brand d-flex align-items-center gap-1 fw-bold fs-5 mb-0">
                     <img src="/images/syrms-emblem-hex.png"
                          alt=""
@@ -42,7 +42,7 @@
                 <div class="header-account-controls">
 
                     <!-- お知らせ -->
-                    <a href="/books/notices"
+                    <a href="{{ route('notices.index') }}"
                        class="text-white text-decoration-none position-relative px-1 header-notice-link"
                        title="お知らせ">
                         <!-- ベルのSVG -->
@@ -61,16 +61,16 @@
                         <span class="small text-white header-user-label">{{ Auth::user()->name }} さん</span>
                     </div>
 
-                    @if (Auth::user()->role === 'admin')
+                    @if (Auth::user()->isAdmin())
                         <!-- 管理者ページ -->
-                        <a href="/admin/books/create"
+                        <a href="{{ route('admin.books.create') }}"
                            class="btn btn-sm fw-semibold border-0 header-action header-page-action header-page-action--admin">
                             管理者ページへ
                         </a>
                     @endif
 
                     <!-- ログアウト -->
-                    <form action="/logout" method="POST" class="header-logout-form">
+                    <form action="{{ route('logout') }}" method="POST" class="header-logout-form">
                         @csrf
                         <button type="submit"
                                 class="btn btn-outline-light btn-sm header-action header-logout-action">
@@ -96,7 +96,7 @@
                     </nav>
 
                     <!-- 書籍編集用検索バー -->
-                    <form action="/books/search"
+                    <form action="{{ route('books.search') }}"
                           method="GET"
                           class="header-search-form">
 
