@@ -11,11 +11,14 @@ class AnnouncementController extends Controller
 {
     public function index(): View
     {
-        return view('announcements.index', [
-            'announcements' => Announcement::query()
-                ->latest()
-                ->paginate(20),
-        ]);
+        $announcements = Announcement::query()
+            ->latest()
+            ->paginate(20);
+        $data = [
+            'announcements' => $announcements
+        ];
+
+        return view('announcements.index', $data);
     }
 
     public function show(Announcement $announcement): View
