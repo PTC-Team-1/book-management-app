@@ -233,19 +233,22 @@ class BookController extends Controller
     public function edit(Request $request)
     {
         if ($request->filled('id')) {
-            $bookId = $request->query('id');
-            $bookData = Book::find($bookId);
-            $categories = Category::all();
+            $validatedData = $request->validate([
+                'id' => ['required', 'integer', 'exists:books,id']
+            ]);
 
             $data = [
-                'book' => $bookData,
-                'categories' => $categories
+                'book' => Book::find($validatedData['id']),
+                'categories' => Category::all()
             ];
 
             return view('books.edit', $data);
         }
 
-        $books = Book::all();
+        $books = Book::query()
+            ->latest()
+            ->paginate(10);
+
         $data = [
             'books' => $books
         ];
