@@ -31,9 +31,9 @@ class Book extends Model
         return $this->belongsTo(Category::class);
     }
 
-    public function rentalRequest(): HasOne
+    public function bookRentalRequests(): HasMany
     {
-        return $this->hasOne(RentalRequest::class);
+        return $this->hasMany(BookRentalRequest::class);
     }
 
     public function isAvailable(): bool
@@ -46,7 +46,7 @@ class Book extends Model
         // 貸出状態
         $isRentalAvailable = $this->isAvailable();
         // 貸出申請状態
-        $hasRentalRequest = $this->rentalRequest()->exists();
+        $hasRentalRequest = $this->bookRentalRequests()->exists();
 
         return $isRentalAvailable && !$hasRentalRequest;
     }

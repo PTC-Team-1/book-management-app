@@ -46,7 +46,7 @@ class User extends Authenticatable
 
     public function bookRentalRequests(): HasMany
     {
-        return $this->hasMany(RentalRequest::class);
+        return $this->hasMany(BookRentalRequest::class);
     }
 
     public function bookRequests(): HasMany

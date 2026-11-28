@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class RentalRequest extends Model
+#[Fillable('book_id', 'user_id', 'status')]
+class BookRentalRequest extends Model
 {
     public function book(): BelongsTo
     {

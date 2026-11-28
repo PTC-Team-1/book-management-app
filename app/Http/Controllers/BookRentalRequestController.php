@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Constants\RentalStatus as ConstantsRentalStatus;
 use App\Models\ActivityLog;
 use App\Models\Book;
+use App\Models\BookRentalRequest;
 use App\Models\RentalRequest;
 use App\Models\RentalStatus;
 use App\Services\ActivityLogger;
@@ -13,9 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
-class RentalController extends Controller
+class BookRentalRequestController extends Controller
 {
-
     //書籍申請
     public function create()
     {
@@ -59,25 +59,14 @@ class RentalController extends Controller
         return redirect()->route('admin.books.rentals.request.create');
     }
 
-    public function request(Request $request)
+    public function store(Request $request, Book $book)
     {
-        $validatedData = $request->validate([
-            'book_id' => ['required', 'integer', 'exists:books,id'],
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+        $request->user()->bookRentalRequests()->create([
+            'book_id' => $book->id,
         ]);
 
-        $rentalRequest = new RentalRequest();
-        $rentalRequest->book_id = $validatedData['book_id'];
-        $rentalRequest->user_id = $validatedData['user_id'];
-        $rentalRequest->save();
-
-        $book = Book::find($validatedData['book_id']);
-
-        $data = [
-            'book' => $book
-        ];
-
-        return view('rental-requests.complete', $data);
+        return redirect()
+            ->route('books.detail', ['book' => $book->id]);
     }
 
     public function returnForm()

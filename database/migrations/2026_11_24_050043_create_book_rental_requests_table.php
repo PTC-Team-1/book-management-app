@@ -11,8 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('rental_requests', function (Blueprint $table) {
+        Schema::create('book_rental_requests', function (Blueprint $table) {
             $table->id();
+            $table->string('status', 20)->default('pending');
             $table->foreignId('book_id')->constrained('books')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->timestamps();
@@ -24,6 +25,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('rental_requests');
+        Schema::dropIfExists('book_rental_requests');
     }
 };

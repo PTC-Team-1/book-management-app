@@ -66,10 +66,8 @@
                         </div>
 
                         @if ($canRequstBook)
-                            <form action="/books/rental/request" method="post" class="d-inline-flex">
+                            <form action="{{ route('books.rentals.request.store', ['book' => $book->id]) }}" method="POST" class="d-inline-flex">
                                 @csrf
-                                <input type="hidden" name="book_id" value="{{ $book['id'] }}">
-                                <input type="hidden" name="user_id" value="{{ Auth::user()->id }}">
                                 <button type="submit" class="btn btn-primary">
                                     貸出申請
                                 </button>
