@@ -12,8 +12,6 @@
         </p>
     </div>
 
-    @if (isset($book))
-
         <!-- 削除確認カード -->
         <div class="card border-0 shadow-sm">
 
@@ -110,72 +108,16 @@
                         キャンセル
                     </a>
 
-                    <form action="{{ route('admin.books.destroy') }}" method="POST">
+                    <form action="{{ route('admin.books.destroy', ['book' => $book->id]) }}" method="POST">
                         @csrf
-                        <input
-                            type="hidden"
-                            name="id"
-                            value="{{ $book['id'] }}"
-                        >
 
                         <button type="submit" class="btn btn-danger">
                             書籍を削除する
                         </button>
                     </form>
-
                 </div>
 
             </div>
         </div>
-
-    @else
-
-        <!-- 書籍検索カード -->
-        <div class="card border-0 shadow-sm">
-
-            <div class="card-header bg-white py-3">
-                <h5 class="fw-bold mb-0">削除する書籍を検索</h5>
-            </div>
-
-            <div class="card-body p-4">
-
-                <p class="text-secondary mb-4">
-                    削除したい書籍のIDを入力してください。
-                </p>
-
-                <form action="{{ route('admin.books.delete.search') }}" method="POST">
-                    @csrf
-
-                    <div class="mb-4">
-                        <label for="id" class="form-label fw-semibold">
-                            書籍ID
-                        </label>
-
-                        <input
-                            type="number"
-                            class="form-control"
-                            id="id"
-                            name="id"
-                            placeholder="書籍IDを入力してください"
-                            value="{{ old('id') }}"
-                            min="1"
-                            required
-                            autofocus
-                        >
-                    </div>
-
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            書籍を検索する
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </div>
-        </div>
-
-    @endif
 
 @endsection

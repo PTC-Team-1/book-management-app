@@ -292,13 +292,9 @@
                                     >
                                         編集
                                     </a>
-                                    <form action="{{ route('admin.books.delete.search') }}" method="POST" class="m-0">
-                                        @csrf
-                                        <input type="hidden" name="id" value="{{ $candidate->id }}">
-                                        <button type="submit" class="btn btn-outline-danger btn-sm">
-                                            削除
-                                        </button>
-                                    </form>
+                                    <a href="{{ route('admin.books.erase', ['book' => $candidate->id])  }}" class="btn btn-outline-danger btn-sm">
+                                        削除
+                                    </a>
                                 </div>
                             </div>
                         </div>

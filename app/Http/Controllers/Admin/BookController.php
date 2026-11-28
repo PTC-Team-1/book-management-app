@@ -304,29 +304,18 @@ class BookController extends Controller
         return view('books.update', $data);
     }
 
-    public function erase(Request $request)
+    public function erase(Book $book)
     {
-
-        if ($request->isMethod('get')) {
-            return view('books.erase');
-        }
-
-        $bookId = $request->input('id');
-        $bookData = Book::find($bookId);
         $data = [
-            'book' => $bookData
+            'book' => $book
         ];
         return view('books.erase', $data);
     }
 
-    public function delete(Request $request, ActivityLogger $activityLogger)
+    public function delete(Request $request, Book $book, ActivityLogger $activityLogger)
     {
-        $validatedData = $request->validate([
-            'id' => 'required | exists:books,id',
-        ]);
-
-        $book = Book::find($validatedData['id']);
         $book->delete();
+
         $activityLogger->record(
             $request->user(),
             ActivityLog::ACTION_DELETED,

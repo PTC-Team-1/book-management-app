@@ -10,6 +10,6 @@ Route::post('/books/store', [BookController::class, 'store'])->name('books.store
 Route::get('/books/edit', [BookController::class, 'edit'])->name('books.edit');
 Route::post('/books/edit', [BookController::class, 'edit'])->name('books.edit.search');
 Route::post('/books/{book}/update', [BookController::class, 'update'])->name('books.update');
-Route::get('/books/erase', [BookController::class, 'erase'])->name('books.delete.confirm');
+Route::get('/books/{book}/erase', [BookController::class, 'erase'])->name('books.erase');
 Route::post('/books/erase', [BookController::class, 'erase'])->name('books.delete.search');
-Route::post('/books/delete', [BookController::class, 'delete'])->name('books.destroy');
+Route::post('/books/{book}/delete', [BookController::class, 'delete'])->name('books.destroy');
