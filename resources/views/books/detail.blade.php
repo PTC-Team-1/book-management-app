@@ -26,10 +26,10 @@
                 <div class="col-12 col-md-4">
                     <div class="book-detail-image-frame rounded d-flex align-items-center justify-content-center">
 
-                        @if (!empty($book['cover_image_path']))
+                        @if (!empty($book->cover_image_path))
                             <img
                                 src="{{ asset('storage/' . $book->cover_image_path) }}"
-                                alt="{{ $book['title'] }}"
+                                alt="{{ $book->title }}"
                                 class="book-detail-image img-fluid rounded object-fit-contain p-3"
                             >
                         @else
@@ -63,7 +63,7 @@
                     <div class="mb-4">
                         <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
                             <h2 class="book-detail-title fw-bold mb-0">
-                                {{ $book['title'] }}
+                                {{ $book->title }}
                             </h2>
 
                             @if ($book->isAvailable())
@@ -100,22 +100,22 @@
 
                             <tr>
                                 <th class="table-light" style="width: 30%;">著者</th>
-                                <td>{{ $book['author'] ?? '未登録' }}</td>
+                                <td>{{ $book->author ?? '未登録' }}</td>
                             </tr>
 
                             <tr>
                                 <th class="table-light">出版社</th>
-                                <td>{{ $book['publisher'] ?? '未登録' }}</td>
+                                <td>{{ $book->publisher ?? '未登録' }}</td>
                             </tr>
 
                             <tr>
                                 <th class="table-light">ISBN</th>
-                                <td>{{ $book['isbn'] ?? '未登録' }}</td>
+                                <td>{{ $book->isbn ?? '未登録' }}</td>
                             </tr>
 
                             <tr>
                                 <th class="table-light">出版日</th>
-                                <td>{{ $book['published_date'] ?? '未登録' }}</td>
+                                <td>{{ $book->published_date ?? '未登録' }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -130,7 +130,7 @@
 
                 <div class="book-detail-description">
                     <p class="mb-0 text-break">
-                        {{ $book['description'] ?? '説明は登録されていません。' }}
+                        {{ $book->description ?? '説明は登録されていません。' }}
                     </p>
                 </div>
             </div>
