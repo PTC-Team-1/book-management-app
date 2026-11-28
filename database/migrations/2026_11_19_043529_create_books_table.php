@@ -20,7 +20,7 @@ return new class extends Migration
             $table->date('published_date')->nullable();
             $table->text('description')->nullable();
             $table->string('cover_image_path')->nullable();
-            $table->foreignId('rental_status_id')->constrained('rental_statuses');
+            $table->string('status', 20)->default('available');
             $table->foreignId('category_id')->constrained('categories')->restrictOnDelete();
             $table->timestamps();
         });

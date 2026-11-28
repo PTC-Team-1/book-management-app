@@ -54,17 +54,13 @@
                                 {{ $book['title'] }}
                             </h2>
 
-                            @if (optional($book->rentalStatus)->code === 'available')
+                            @if ($book->isAvailable())
                                 <span class="badge bg-success">
-                                    {{ $book->rentalStatus->name }}
-                                </span>
-                            @elseif ($book->rentalStatus)
-                                <span class="badge bg-secondary">
-                                    {{ $book->rentalStatus->name }}
+                                    貸出可
                                 </span>
                             @else
                                 <span class="badge bg-secondary">
-                                    未設定
+                                    貸出中
                                 </span>
                             @endif
                         </div>

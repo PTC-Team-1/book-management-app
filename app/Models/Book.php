@@ -10,9 +10,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 
-#[Fillable('title', 'author', 'publisher', 'publised_data', 'isbn', 'description', 'cover_image_path', 'category_id', 'rental_status_id')]
+#[Fillable('title', 'author', 'publisher', 'publised_data', 'isbn', 'description', 'cover_image_path', 'status', 'category_id')]
 class Book extends Model
 {
+    public const STATUS_AVAILABLE = 'available';
+    public const STATUS_RENTED = 'rented';
+
+    public const STATUSES = [
+        self::STATUS_AVAILABLE => '貸出可能',
+        self::STATUS_RENTED => '貸し出し中',
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -21,11 +29,6 @@ class Book extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
-    }
-
-    public function rentalStatus(): BelongsTo
-    {
-        return $this->belongsTo(RentalStatus::class);
     }
 
     public function category(): BelongsTo
@@ -40,7 +43,7 @@ class Book extends Model
 
     public function isAvailable(): bool
     {
-        return $this->rentalStatus?->code === 'available';
+        return $this->status === self::STATUS_AVAILABLE;
     }
 
     public function canRequestBook(): bool

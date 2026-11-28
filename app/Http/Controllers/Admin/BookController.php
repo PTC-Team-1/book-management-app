@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Constants\Category as ConstantsCategory;
-use App\Constants\RentalStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Book;
@@ -57,7 +56,6 @@ class BookController extends Controller
             'published_date' => $validatedData['published_date'] ?? null,
             'isbn' => $validatedData['isbn'] ?? null,
             'description' => $validatedData['description'] ?? null,
-            'rental_status_id' => RentalStatus::AVAILABLE,
             'category_id' => $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE,
             'cover_image_path' => $path,
         ]);
@@ -109,7 +107,7 @@ class BookController extends Controller
                 ], 404);
             }
 
-            if ((int) $book->rental_status_id !== RentalStatus::RENTED) {
+            if ((int) $book->rental_status_id !== Book::RENTED) {
                 return response()->json([
                     'message' => 'この書籍は現在貸出中ではありません。',
                 ], 422);
@@ -204,7 +202,6 @@ class BookController extends Controller
                 $book->isbn = $bookData['isbn'];
                 $book->published_date = $bookData['published_date'] ?? null;
                 $book->description = $bookData['description'] ?? null;
-                $book->rental_status_id = RentalStatus::AVAILABLE;
                 $book->category_id = $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE;
 
                 if ($request->hasFile('cover_image')) {
