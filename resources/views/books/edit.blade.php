@@ -26,11 +26,8 @@
 
             <div class="card-body p-4">
 
-                <form action="{{ route('admin.books.update') }}" method="POST" enctype="multipart/form-data">
+                <form action="{{ route('admin.books.update', ['book' => $book->id]) }}" method="POST" enctype="multipart/form-data">
                     @csrf
-
-                    <input type="hidden" name="id" value="{{ $book->id }}">
-
                     <div class="row g-4">
 
                         <!-- 書籍名 -->

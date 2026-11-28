@@ -9,7 +9,7 @@ Route::get('/books/isbn-lookup', [BookController::class, 'lookupIsbn'])->name('b
 Route::post('/books/store', [BookController::class, 'store'])->name('books.store');
 Route::get('/books/edit', [BookController::class, 'edit'])->name('books.edit');
 Route::post('/books/edit', [BookController::class, 'edit'])->name('books.edit.search');
-Route::post('/books/update', [BookController::class, 'update'])->name('books.update');
+Route::post('/books/{book}/update', [BookController::class, 'update'])->name('books.update');
 Route::get('/books/erase', [BookController::class, 'erase'])->name('books.delete.confirm');
 Route::post('/books/erase', [BookController::class, 'erase'])->name('books.delete.search');
 Route::post('/books/delete', [BookController::class, 'delete'])->name('books.destroy');

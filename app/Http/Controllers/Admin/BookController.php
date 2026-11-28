@@ -256,38 +256,39 @@ class BookController extends Controller
         return view('books.edit', $data);
     }
 
-    public function update(Request $request, ActivityLogger $activityLogger)
+    public function update(Request $request, Book $book, ActivityLogger $activityLogger)
     {
         $validatedData = $request->validate([
-            'id' => 'required | exists:books,id',
-            'title' => 'required | string | min:1 | max:100',
-            'author' => 'nullable | string',
-            'publisher' => 'nullable | string',
-            'published_date' => 'nullable | date',
-            'isbn' => 'nullable | string',
-            'description' => 'nullable | string',
-            'cover_image' => 'nullable | image | max:2048',
-            'category_id' => 'nullable | integer',
+            'title' => ['required', 'string', 'max:100'],
+            'author' => ['nullable', 'string'],
+            'publisher' => ['nullable', 'string'],
+            'published_date' => ['nullable', 'date'],
+            'isbn' => ['nullable', 'string'],
+            'description' => ['nullable', 'string'],
+            'cover_image' => ['nullable', 'image', 'max:2048'],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
         ]);
 
-        $book = Book::find($validatedData['id']);
-        $book->title = $validatedData['title'];
-        $book->author = $validatedData['author'];
-        $book->publisher = $validatedData['publisher'];
-        $book->isbn = $validatedData['isbn'];
-        $book->published_date = $validatedData['published_date'];
-        $book->description = $validatedData['description'];
-        $book->category_id = $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE;
+        $cover_image_path = null;
         if ($request->hasFile('cover_image')) {
             if ($book->cover_image_path) {
                 Storage::disk('public')->delete($book->cover_image_path);
             }
 
-            $book->cover_image_path = $request->file('cover_image')
+            $cover_image_path = $request->file('cover_image')
                 ->store('books', 'public');
         }
 
-        $book->save();
+        $book->update([
+            'title' => $validatedData['title'],
+            'author' => $validatedData['author'] ?? null,
+            'publisher' => $validatedData['publisher'] ?? null,
+            'isbn' => $validatedData['isbn'] ?? null,
+            'published_date' => $validatedData['published_date'] ?? null,
+            'description' => $validatedData['description'] ?? null,
+            'cover_image_path' => $cover_image_path,
+            'category_id' => $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE,
+        ]);
 
         $activityLogger->record(
             $request->user(),
