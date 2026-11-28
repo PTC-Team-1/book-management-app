@@ -6,6 +6,8 @@ use App\Models\ActivityLog;
 use App\Models\Book;
 use App\Models\Comment;
 use App\Services\ActivityLogger;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class CommentController extends Controller
@@ -19,7 +21,7 @@ class CommentController extends Controller
         return view('comments.create', $data);
     }
 
-    public function store(Request $request, Book $book, ActivityLogger $activityLogger)
+    public function store(Request $request, Book $book, ActivityLogger $activityLogger): RedirectResponse
     {
         $validatedData = $request->validate([
             'content' => ['required', 'string', 'min:1', 'max:1000'],
@@ -46,7 +48,7 @@ class CommentController extends Controller
             ->with('success', 'コメントを投稿しました');
     }
 
-    public function edit(Request $request, Comment $comment)
+    public function edit(Request $request, Comment $comment): View|RedirectResponse
     {
         // ページアクセスの権限のチェック
         $commentOwnerId = $comment->user->id;
@@ -66,7 +68,7 @@ class CommentController extends Controller
         return view('comments.edit', $data);
     }
 
-    public function update(Request $request, Comment $comment, ActivityLogger $activityLogger)
+    public function update(Request $request, Comment $comment, ActivityLogger $activityLogger): RedirectResponse
     {
         // アクションの権限チェック
         $commentOwnerId = $comment->user->id;
@@ -96,7 +98,7 @@ class CommentController extends Controller
             ->with('success', 'コメントを更新しました');
     }
 
-    public function erase(Request $request, Comment $comment)
+    public function erase(Request $request, Comment $comment): View|RedirectResponse
     {
         // ページアクセスの権限のチェック
         $commentOwnerId = $comment->user->id;
@@ -116,7 +118,7 @@ class CommentController extends Controller
         return view('comments.erase', $data);
     }
 
-    public function delete(Request $request, Comment $comment, ActivityLogger $activityLogger)
+    public function delete(Request $request, Comment $comment, ActivityLogger $activityLogger): RedirectResponse
     {
         // アクションの権限チェック
         $commentOwnerId = $comment->user->id;

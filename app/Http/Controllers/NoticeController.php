@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notice;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -35,7 +36,7 @@ class NoticeController extends Controller
         ]);
     }
 
-    public function update(Request $req, Notice $notice)
+    public function update(Request $req, Notice $notice): RedirectResponse
     {
         $notice->title = $req->title;
         $notice->body = $req->body;
@@ -45,7 +46,7 @@ class NoticeController extends Controller
         return redirect(route('notices.index'));
     }
 
-    public function delete(Notice $notice)
+    public function delete(Notice $notice): RedirectResponse
     {
         $notice->delete();
 

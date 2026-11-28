@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 class BookRentalRequestController extends Controller
 {
     // 一般社員用
-    public function store(Request $request, Book $book)
+    public function store(Request $request, Book $book): RedirectResponse
     {
         $request->user()->bookRentalRequests()->create([
             'book_id' => $book->id,
@@ -39,7 +39,7 @@ class BookRentalRequestController extends Controller
         return view('book-rental-requests.index', $data);
     }
 
-    public function approve(Request $request, BookRentalRequest $bookRentalRequest, ActivityLogger $activityLogger)
+    public function approve(Request $request, BookRentalRequest $bookRentalRequest, ActivityLogger $activityLogger): RedirectResponse
     {
         $result = DB::transaction(function () use ($request, $bookRentalRequest, $activityLogger) {
             $book = Book::query()
