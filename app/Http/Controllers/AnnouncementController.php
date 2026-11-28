@@ -7,7 +7,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-// 2026年11月26日追記: お知らせの管理操作と社員向け詳細表示を担当。
 class AnnouncementController extends Controller
 {
     public function index(): View
@@ -19,7 +18,6 @@ class AnnouncementController extends Controller
         ]);
     }
 
-    // 2026年11月25日変更: 一般ページからお知らせ本文を読める詳細画面を追加。
     public function show(Announcement $announcement): View
     {
         return view('announcements.show', [
