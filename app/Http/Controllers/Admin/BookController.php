@@ -266,7 +266,7 @@ class BookController extends Controller
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
         ]);
 
-        $cover_image_path = null;
+        $cover_image_path = $book->cover_image_path;
         if ($request->hasFile('cover_image')) {
             if ($book->cover_image_path) {
                 Storage::disk('public')->delete($book->cover_image_path);
