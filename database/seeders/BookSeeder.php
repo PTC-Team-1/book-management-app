@@ -70,6 +70,25 @@ class BookSeeder extends Seeder
             ],
         ];
 
+        $categoryNames = array_keys($categoryIds->all());
+
+        for ($number = 6; $number <= 100; $number++) {
+            $books[] = [
+                'title' => sprintf('サンプル書籍 %03d', $number),
+                'author' => sprintf('著者 %02d', (($number - 1) % 20) + 1),
+                'publisher' => sprintf('出版社 %02d', (($number - 1) % 10) + 1),
+                'isbn' => sprintf('978400%07d', $number),
+                'published_date' => sprintf(
+                    '2020-%02d-%02d',
+                    (($number - 1) % 12) + 1,
+                    (($number - 1) % 28) + 1,
+                ),
+                'description' => sprintf('無限スクロール表示の確認用に登録するサンプル書籍 %03d。', $number),
+                'cover_image_path' => null,
+                'category_name' => $categoryNames[($number - 1) % count($categoryNames)],
+            ];
+        }
+
         $now = now();
 
         foreach ($books as $book) {

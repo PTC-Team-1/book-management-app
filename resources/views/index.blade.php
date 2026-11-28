@@ -56,7 +56,7 @@
 
     @if (count($books) > 0)
 
-        <div class="row g-4">
+        <div id="book-catalog" class="row g-4">
 
             @foreach ($books->sortByDesc('created_at') as $book)
 
@@ -141,6 +141,14 @@
 
         </div>
 
+        <div
+            id="book-catalog-sentinel"
+            data-load-url="{{ route('books.load') }}"
+            data-next-cursor="{{ $books->nextCursor()?->encode() }}"
+            @if (! $books->hasMorePages()) hidden @endif
+        ></div>
+        <p id="book-catalog-status" class="visually-hidden" role="status" aria-live="polite"></p>
+
     @else
 
         <!-- 書籍が存在しない場合 -->
@@ -150,5 +158,69 @@
 
     @endif
 </div>
+
+@if ($books->isNotEmpty() && $books->hasMorePages())
+    <script>
+        (() => {
+            const catalog = document.getElementById('book-catalog');
+            const sentinel = document.getElementById('book-catalog-sentinel');
+            const status = document.getElementById('book-catalog-status');
+            let isLoading = false;
+
+            const loadBooks = async () => {
+                const nextCursor = sentinel.dataset.nextCursor;
+
+                if (isLoading || !nextCursor) {
+                    return;
+                }
+
+                isLoading = true;
+                observer.unobserve(sentinel);
+                status.textContent = '書籍を読み込んでいます。';
+
+                try {
+                    const url = new URL(sentinel.dataset.loadUrl, window.location.origin);
+                    url.searchParams.set('cursor', nextCursor);
+
+                    const response = await fetch(url, {
+                        headers: { Accept: 'application/json' },
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('書籍を取得できませんでした。');
+                    }
+
+                    const data = await response.json();
+                    catalog.insertAdjacentHTML('beforeend', data.html);
+                    sentinel.dataset.nextCursor = data.next_cursor ?? '';
+
+                    if (!data.has_more) {
+                        sentinel.hidden = true;
+                        observer.disconnect();
+                    }
+
+                    status.textContent = '書籍を読み込みました。';
+                } catch (error) {
+                    status.textContent = '書籍を取得できませんでした。';
+                    console.error(error);
+                } finally {
+                    isLoading = false;
+
+                    if (!sentinel.hidden) {
+                        observer.observe(sentinel);
+                    }
+                }
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    loadBooks();
+                }
+            }, { rootMargin: '300px 0px' });
+
+            observer.observe(sentinel);
+        })();
+    </script>
+@endif
 
 @endsection

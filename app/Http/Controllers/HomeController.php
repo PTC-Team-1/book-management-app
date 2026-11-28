@@ -5,15 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Announcement;
 use App\Models\Book;
 use App\Models\Notice;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
 class HomeController extends Controller
 {
-    public function  index()
+    public function index()
     {
         $books = Book::query()
-            ->latest()
-            ->paginate(10);
+            ->with('category')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->cursorPaginate(10);
 
         $hasUnreadNotices = Notice::where('user_id', Auth::id())
             ->whereNull('read_at')
@@ -52,5 +55,20 @@ class HomeController extends Controller
             'news' => $news,
         ];
         return view('index', $data);
+    }
+
+    public function loadBooks(): JsonResponse
+    {
+        $books = Book::query()
+            ->with('category')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->cursorPaginate(10);
+
+        return response()->json([
+            'html' => view('partials.book-cards', ['books' => $books])->render(),
+            'next_cursor' => $books->nextCursor()?->encode(),
+            'has_more' => $books->hasMorePages(),
+        ]);
     }
 }
