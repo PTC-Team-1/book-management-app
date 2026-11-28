@@ -106,19 +106,19 @@
                         <div class="card-body book-catalog-card-body">
 
                             <h2 class="fw-bold mb-2 book-catalog-card-title">
-                                <a href="{{ route('books.detail', ['book' => $book->id]) }}"
+                                <a href="{{ route('books.detail', ['book' => $book]) }}"
                                    class="book-card-title-link">
-                                    {{ $book['title'] }}
+                                    {{ $book->title }}
                                 </a>
                             </h2>
 
                             <p class="book-catalog-byline mb-2">
-                                {{ $book['author'] ?? '未登録' }}
+                                {{ $book->author ?? '未登録' }}
                                 <span aria-hidden="true">/</span>
-                                {{ $book['publisher'] ?? '未登録' }}
+                                {{ $book->publisher ?? '未登録' }}
                             </p>
                             <p class="book-catalog-description small mb-0">
-                                {{ $book['description'] ?? '未登録' }}
+                                {{ $book->description ?? '未登録' }}
                             </p>
 
                         </div>
@@ -126,7 +126,7 @@
                         <!-- 詳細ボタン -->
                         <div class="card-footer bg-white book-catalog-card-footer">
 
-                            <a href="{{ route('books.detail', ['book' => $book->id]) }}"
+                            <a href="{{ route('books.detail', ['book' => $book]) }}"
                                class="btn btn-outline-primary btn-sm w-100">
                                 詳細を見る
                             </a>
