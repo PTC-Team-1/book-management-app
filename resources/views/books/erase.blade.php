@@ -34,10 +34,10 @@
                     <div class="col-12 col-md-4">
                         <div class="bg-body-secondary rounded d-flex justify-content-center align-items-center p-3">
 
-                            @if (!empty($book['cover_image_path']))
+                            @if (!empty($book->cover_image_path))
                                 <img
                                     src="{{ asset('storage/' . $book->cover_image_path) }}"
-                                    alt="{{ $book['title'] }}"
+                                    alt="{{ $book->title }}"
                                     class="img-fluid object-fit-contain"
                                 >
                             @else
@@ -56,7 +56,7 @@
                     <div class="col-12 col-md-8">
 
                         <h4 class="fw-bold mb-4">
-                            {{ $book['title'] }}
+                            {{ $book->title }}
                         </h4>
 
                         <table class="table table-bordered align-middle mb-0">
@@ -65,22 +65,22 @@
                                     <th class="table-light" style="width: 30%;">
                                         著者
                                     </th>
-                                    <td>{{ $book['author'] ?? '未登録' }}</td>
+                                    <td>{{ $book->author ?? '未登録' }}</td>
                                 </tr>
 
                                 <tr>
                                     <th class="table-light">出版社</th>
-                                    <td>{{ $book['publisher'] ?? '未登録' }}</td>
+                                    <td>{{ $book->publisher ?? '未登録' }}</td>
                                 </tr>
 
                                 <tr>
                                     <th class="table-light">ISBN</th>
-                                    <td>{{ $book['isbn'] ?? '未登録' }}</td>
+                                    <td>{{ $book->isbn ?? '未登録' }}</td>
                                 </tr>
 
                                 <tr>
                                     <th class="table-light">出版日</th>
-                                    <td>{{ $book['published_date'] ?? '未登録' }}</td>
+                                    <td>{{ $book->published_date ?? '未登録' }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -95,7 +95,7 @@
 
                     <div class="bg-light rounded p-3">
                         <p class="mb-0 text-break">
-                            {{ $book['description'] ?? '説明は登録されていません。' }}
+                            {{ $book->description ?? '説明は登録されていません。' }}
                         </p>
                     </div>
                 </div>
@@ -108,7 +108,7 @@
                         キャンセル
                     </a>
 
-                    <form action="{{ route('admin.books.destroy', ['book' => $book->id]) }}" method="POST">
+                    <form action="{{ route('admin.books.destroy', ['book' => $book]) }}" method="POST">
                         @csrf
 
                         <button type="submit" class="btn btn-danger">

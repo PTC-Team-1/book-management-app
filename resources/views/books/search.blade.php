@@ -46,29 +46,29 @@
                         <div class="card-body">
 
                             <h2 class="h5 fw-bold mb-3">
-                                {{ $book['title'] }}
+                                {{ $book->title }}
                             </h2>
 
                             <dl class="row mb-0 small">
 
                                 <dt class="col-4 text-secondary">著者</dt>
                                 <dd class="col-8">
-                                    {{ $book['author'] ?? '未登録' }}
+                                    {{ $book->author ?? '未登録' }}
                                 </dd>
 
                                 <dt class="col-4 text-secondary">出版社</dt>
                                 <dd class="col-8">
-                                    {{ $book['publisher'] ?? '未登録' }}
+                                    {{ $book->publisher ?? '未登録' }}
                                 </dd>
 
                                 <dt class="col-4 text-secondary">ISBN</dt>
                                 <dd class="col-8">
-                                    {{ $book['isbn'] ?? '未登録' }}
+                                    {{ $book->isbn ?? '未登録' }}
                                 </dd>
 
                                 <dt class="col-4 text-secondary">説明</dt>
                                 <dd class="col-8">
-                                    {{ $book['description'] ?? '未登録' }}
+                                    {{ $book->description ?? '未登録' }}
                                 </dd>
 
                             </dl>
@@ -76,7 +76,7 @@
                         </div>
 
                         <div class="card-footer bg-white border-0 p-3">
-                            <a href="{{ route('books.detail', ['book' => $book->id]) }}"
+                            <a href="{{ route('books.detail', ['book' => $book]) }}"
                                class="btn btn-outline-primary btn-sm w-100">
                                 詳細を見る
                             </a>
