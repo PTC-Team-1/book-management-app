@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 
 #[Fillable('title', 'author', 'publisher', 'publised_data', 'isbn', 'description', 'cover_image_path', 'status', 'category_id')]
@@ -57,5 +56,13 @@ class Book extends Model
             $query->where('title', 'LIKE', "%{$keyword}%")
                 ->orWhere('author', 'LIKE', "%{$keyword}%");
         });
+    }
+
+    public function label(): string
+    {
+        return match ($this->status) {
+            self::STATUS_AVAILABLE => '貸出可',
+            self::STATUS_RENTED => '貸出中',
+        };
     }
 }

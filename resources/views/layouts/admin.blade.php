@@ -84,13 +84,13 @@
                         書籍編集
                     </a>
 
-                    <a href="{{ route('admin.books.rentals.request.create') }}"
+                    <a href="{{ route('admin.books.rentals.request.index') }}"
                        @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.request.create')])>
                         書籍貸出申請
                     </a>
 
-                    <a href="{{ route('admin.books.rentals.return.create') }}"
-                       @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.return.create')])>
+                    <a href="{{ route('admin.books.rentals.return.index') }}"
+                       @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.return.index')])>
                         書籍返却
                     </a>
                     

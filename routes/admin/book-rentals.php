@@ -1,24 +1,21 @@
 <?php
 
-use App\Http\Controllers\RentalController;
+use App\Http\Controllers\BookRentalController;
+use App\Http\Controllers\BookRentalRequestController;
 use Illuminate\Support\Facades\Route;
 
 // 書籍貸出申請ページ
-Route::get('/books/rentals/request', [RentalController::class, 'create'])
-    ->name('books.rentals.request.create');
+Route::get('/books/rentals/request', [BookRentalRequestController::class, 'index'])
+    ->name('books.rentals.request.index');
 
 // 書籍貸出承認アクション
-Route::post('/books/rentals/approve', [RentalController::class, 'approve'])
-    ->name('books.rentals.approve');
+Route::post('/books/rentals/requests/{bookRentalRequest}/approve', [BookRentalRequestController::class, 'approve'])
+    ->name('books.rentals.request.approve');
 
 // 書籍返却入力フォームページ
-Route::get('/books/rentals/return', [RentalController::class, 'returnForm'])
-    ->name('books.rentals.return.create');
-
-// 書籍返却アクション
-Route::post('/books/rentals/return', [RentalController::class, 'return'])
-    ->name('books.rentals.return.store');
+Route::get('/books/rentals/return', [BookRentalController::class, 'index'])
+    ->name('books.rentals.return.index');
 
 // 一括書籍返却アクション
-Route::post('/books/rentals/return/batch-store', [RentalController::class, 'returnBatch'])
+Route::post('/books/rentals/return/batch-store', [BookRentalController::class, 'returnBatch'])
     ->name('books.rentals.return.batch-store');

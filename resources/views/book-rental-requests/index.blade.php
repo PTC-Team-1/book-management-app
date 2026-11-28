@@ -26,7 +26,7 @@
         </div>
 
         <span class="badge bg-secondary fs-6">
-            {{ $rentalRequests->count() }} 件
+            {{ $bookRentalRequests->count() }} 件
         </span>
     </div>
 
@@ -47,7 +47,7 @@
     <div class="card border-0 shadow-sm">
         <div class="card-body p-4">
 
-            @if ($rentalRequests->isNotEmpty())
+            @if ($bookRentalRequests->isNotEmpty())
                 <div class="table-responsive">
                     <table class="table table-bordered align-middle mb-0">
                         <thead class="table-light">
@@ -60,40 +60,39 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($rentalRequests as $rentalRequest)
+                            @foreach ($bookRentalRequests as $bookRentalRequest)
                                 <tr>
                                     <td>
                                         <div class="fw-semibold">
-                                            <a href="{{ route('books.detail', ['book' => $rentalRequest->book->id]) }}">
-                                                {{ optional($rentalRequest->book)->title }}
+                                            <a href="{{ route('books.detail', ['book' => $bookRentalRequest->book->id]) }}">
+                                                {{ $bookRentalRequest->book->title }}
                                             </a>
                                         </div>
-                                        @if ($rentalRequest->book?->author)
+                                        @if ($bookRentalRequest->book?->author)
                                             <small class="text-secondary">
-                                                {{ $rentalRequest->book->author }}
+                                                {{ $bookRentalRequest->book->author }}
                                             </small>
                                         @endif
                                     </td>
 
                                     <td>
-                                        {{ $rentalRequest->user->name}}
+                                        {{ $bookRentalRequest->user->name}}
                                     </td>
 
                                     <td>
                                         <span class="badge bg-success">
-                                            {{ $rentalRequest->book->rentalStatus->name }}
+                                            {{ $bookRentalRequest->book->label() }}
                                         </span>
                                     </td>
 
                                     <td>
-                                        {{ $rentalRequest->created_at->format('Y/m/d H:i') }}
+                                        {{ $bookRentalRequest->created_at->format('Y/m/d H:i') }}
                                     </td>
 
                                     <td>
                                         <div class="d-flex align-items-center flex-wrap gap-2">
-                                            <form action="{{ route('admin.books.rentals.approve') }}" method="post" class="d-inline">
+                                            <form action="{{ route('admin.books.rentals.request.approve', ['bookRentalRequest' => $bookRentalRequest->id]) }}" method="POST" class="d-inline">
                                                 @csrf
-                                                <input type="hidden" name="rental_request_id" value="{{ $rentalRequest->id }}">
                                                 <button type="submit" class="btn btn-primary btn-sm">
                                                     許可する
                                                 </button>
