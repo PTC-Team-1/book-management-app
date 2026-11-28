@@ -11,7 +11,9 @@ class HomeController extends Controller
 {
     public function  index()
     {
-        $books = Book::all();
+        $books = Book::query()
+            ->latest()
+            ->paginate(10);
 
         $hasUnreadNotices = Notice::where('user_id', Auth::id())
             ->whereNull('read_at')
