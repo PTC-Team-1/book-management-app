@@ -89,7 +89,7 @@ class BookRentalController extends Controller
         });
 
         return redirect()
-            ->route('admin.books.rentals.return.create')
+            ->route('admin.books.rentals.return.index')
             ->with('status', count($targetBooks) . '冊を返却しました。');
     }
 }
