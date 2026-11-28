@@ -85,7 +85,7 @@
                 <!-- ボタン -->
                 <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
 
-                    <a href="/books/{{ $book_id }}"
+                    <a href="{{ route('books.detail', ['book' => $book_id]) }}"
                        class="btn btn-outline-secondary">
                         キャンセル
                     </a>
