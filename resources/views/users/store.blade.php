@@ -36,7 +36,7 @@
                             社員名
                         </div>
                         <div class="fw-semibold">
-                            {{ $user['name'] }}
+                            {{ $user->name }}
                         </div>
                     </div>
                 </div>
@@ -48,7 +48,7 @@
                             メールアドレス
                         </div>
                         <div class="fw-semibold text-break">
-                            {{ $user['email'] }}
+                            {{ $user->email }}
                         </div>
                     </div>
                 </div>
@@ -60,7 +60,7 @@
                             権限
                         </div>
 
-                        @if ($user['role'] === 'admin')
+                        @if ($user->isAdmin())
                             <span class="badge bg-primary">
                                 管理者
                             </span>

@@ -141,7 +141,7 @@
                             <div class="d-flex justify-content-between align-items-center gap-3">
                                 <div class="flex-grow-1">
                                     <span class="d-block fw-semibold">
-                                        社員ID: {{ $candidate->id }}　{{ $candidate->name }}
+                                        社員ID: {{ $candidate->id }} {{ $candidate->name }}
                                     </span>
                                     <small class="text-secondary">
                                         {{ $candidate->email }}
@@ -151,12 +151,12 @@
 
                                 <div class="d-flex flex-shrink-0 gap-2">
                                     <a
-                                        href="{{ route('admin.users.edit', ['id' => $candidate->id]) }}"
+                                        href="{{ route('admin.users.edit', ['id' => $candidate]) }}"
                                         class="btn btn-primary btn-sm"
                                     >
                                         編集
                                     </a>
-                                    <form action="/admin/users/erase" method="POST" class="m-0">
+                                    <form action="{{ route('admin.users.delete.confirm') }}" method="POST" class="m-0">
                                         @csrf
                                         <input type="hidden" name="id" value="{{ $candidate->id }}">
                                         <button type="submit" class="btn btn-outline-danger btn-sm">
