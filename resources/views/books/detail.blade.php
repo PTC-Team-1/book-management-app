@@ -78,7 +78,7 @@
                         </div>
 
                         @if ($canRequstBook)
-                            <form action="{{ route('books.rentals.request.store', ['book' => $book->id]) }}" method="POST" class="d-inline-flex">
+                            <form action="{{ route('books.rentals.request.store', ['book' => $book]) }}" method="POST" class="d-inline-flex">
                                 @csrf
                                 <button type="submit" class="btn btn-primary">
                                     貸出申請
@@ -149,7 +149,7 @@
                     {{ $comments->count() }} 件
                 </span>
 
-                <a href="{{ route('books.comments.create', ['book' => $book->id]) }}"
+                <a href="{{ route('books.comments.create', ['book' => $book]) }}"
                    class="btn btn-primary">
                     コメントを追加
                 </a>
@@ -170,12 +170,12 @@
 
                         @if (Auth::user()->id === $comment->user->id || Auth::user()->isAdmin())
                             <div class="d-flex gap-2">
-                                <a href="{{ route('books.comments.edit', ['comment' => $comment->id]) }}"
+                                <a href="{{ route('books.comments.edit', ['comment' => $comment]) }}"
                                 class="btn btn-outline-primary btn-sm">
                                     編集
                                 </a>
 
-                                <a href="{{ route('books.comments.delete.confirm', ['comment' => $comment->id]) }}"
+                                <a href="{{ route('books.comments.delete.confirm', ['comment' => $comment]) }}"
                                 class="btn btn-outline-danger btn-sm">
                                     削除
                                 </a>
