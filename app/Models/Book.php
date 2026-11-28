@@ -16,11 +16,6 @@ class Book extends Model
     public const STATUS_AVAILABLE = 'available';
     public const STATUS_RENTED = 'rented';
 
-    public const STATUSES = [
-        self::STATUS_AVAILABLE => '貸出可能',
-        self::STATUS_RENTED => '貸し出し中',
-    ];
-
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
