@@ -38,14 +38,16 @@ class HomeController extends Controller
                 'created_at' => $announcement->created_at,
             ]);
 
+        $news = $bookNews
+            ->concat($announcementNews)
+            ->sortByDesc('created_at')
+            ->take(3)
+            ->values();
+
         $data = [
             'books' => $books,
             'hasUnreadNotices' => $hasUnreadNotices,
-            'news' => $bookNews
-                ->concat($announcementNews)
-                ->sortByDesc('created_at')
-                ->take(3)
-                ->values(),
+            'news' => $news,
         ];
         return view('index', $data);
     }
