@@ -18,6 +18,10 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
             UserSeeder::class,
             BookSeeder::class,
+            BookRentalRequestSeeder::class,
+            BookReturnSeeder::class,
+            BookRequestSeeder::class,
+            AnnouncementSeeder::class,
             CommentSeeder::class,
         ]);
     }
