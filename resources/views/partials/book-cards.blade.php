@@ -34,6 +34,17 @@
                     {{ $book->publisher ?? '未登録' }}
                 </p>
                 <p class="book-catalog-description small mb-0">{{ $book->description ?? '未登録' }}</p>
+                <div class="d-flex align-items-center justify-content-between gap-2 mt-3">
+                    <span class="small text-secondary">貸出状況</span>
+                    <span @class([
+                        'badge',
+                        'bg-success' => $book->status === \App\Models\Book::STATUS_AVAILABLE,
+                        'bg-warning text-dark' => $book->status === \App\Models\Book::STATUS_RESERVED,
+                        'bg-secondary' => $book->status === \App\Models\Book::STATUS_RENTED,
+                    ])>
+                        {{ $book->label() }}
+                    </span>
+                </div>
             </div>
             <div class="card-footer bg-white book-catalog-card-footer">
                 <a href="{{ route('books.detail', ['book' => $book]) }}" class="btn btn-outline-primary btn-sm w-100">詳細を見る</a>
