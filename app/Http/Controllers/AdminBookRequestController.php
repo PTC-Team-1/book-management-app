@@ -16,7 +16,7 @@ class AdminBookRequestController extends Controller
             ->with('user')
             ->withCount('likes')
             ->latest()
-            ->paginate(20);
+            ->paginate(10);
 
         $data = [
             'bookRequests' =>  $bookRequests,

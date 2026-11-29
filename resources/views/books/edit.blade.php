@@ -339,6 +339,9 @@
                     @endforelse
                 </div>
             </div>
+            <div class="p-3">
+                {{ $books->links('pagination::bootstrap-5') }}
+            </div>
         </div>
 
         <script>

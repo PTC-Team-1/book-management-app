@@ -13,7 +13,7 @@ class AnnouncementController extends Controller
     {
         $announcements = Announcement::query()
             ->latest()
-            ->paginate(20);
+            ->paginate(10);
         $data = [
             'announcements' => $announcements
         ];

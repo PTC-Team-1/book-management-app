@@ -173,6 +173,9 @@
                     @endforelse
                 </div>
             </div>
+            <div class="p-3">
+                {{ $users->links('pagination::bootstrap-5') }}
+            </div>
         </div>
 
     @endif

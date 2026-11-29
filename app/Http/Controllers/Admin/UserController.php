@@ -59,7 +59,9 @@ class UserController extends Controller
             return view('users.edit', $data);
         }
 
-        $users = User::all();
+        $users = User::query()
+            ->latest()
+            ->paginate(10);
         $data = [
             'users' => $users
         ];
