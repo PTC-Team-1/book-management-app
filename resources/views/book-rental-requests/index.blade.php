@@ -85,13 +85,12 @@
                                                     許可
                                                 </button>
                                             </form>
-                                            <button type="button"
-                                                    class="btn btn-danger btn-sm"
-                                                    aria-label="却下（未実装）"
-                                                    title="却下機能は未実装です"
-                                                    disabled>
-                                                却下
-                                            </button>
+                                            <form action="{{ route('admin.books.rentals.request.reject', ['bookRentalRequest' => $bookRentalRequest->id]) }}" method="post" class="d-inline">
+                                                @csrf
+                                                <button type="submit" class="btn btn-danger btn-sm">
+                                                    却下
+                                                </button>
+                                            </form>
                                         </div>
                                     </td>
                                 </tr>

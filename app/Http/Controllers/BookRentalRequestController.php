@@ -82,4 +82,25 @@ class BookRentalRequestController extends Controller
             ->route('admin.books.rentals.request.index')
             ->with('status', "「{$result['title']}」の貸出申請を承認しました。");
     }
+
+    public function reject(Request $request, BookRentalRequest $bookRentalRequest, ActivityLogger $activityLogger): RedirectResponse
+    {
+        $title = $bookRentalRequest->book->title;
+        $bookId = $bookRentalRequest->book_id;
+
+        DB::transaction(function () use ($request, $bookRentalRequest, $activityLogger, $bookId): void {
+            $bookRentalRequest->delete();
+
+            $activityLogger->record(
+                $request->user(),
+                ActivityLog::ACTION_REJECTED,
+                ActivityLog::SUBJECT_BOOK,
+                $bookId,
+            );
+        });
+
+        return redirect()
+            ->route('admin.books.rentals.request.index')
+            ->with('status', "「{$title}」の貸出申請を却下しました。");
+    }
 }

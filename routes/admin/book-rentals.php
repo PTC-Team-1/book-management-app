@@ -12,6 +12,9 @@ Route::get('/books/rentals/request', [BookRentalRequestController::class, 'index
 Route::post('/books/rentals/requests/{bookRentalRequest}/approve', [BookRentalRequestController::class, 'approve'])
     ->name('books.rentals.request.approve');
 
+Route::post('/books/rentals/requests/{bookRentalRequest}/reject', [BookRentalRequestController::class, 'reject'])
+    ->name('books.rentals.request.reject');
+
 // 書籍返却入力フォームページ
 Route::get('/books/rentals/return', [BookRentalController::class, 'index'])
     ->name('books.rentals.return.index');
