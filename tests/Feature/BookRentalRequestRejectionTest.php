@@ -45,5 +45,10 @@ class BookRentalRequestRejectionTest extends TestCase
             'subject_type' => ActivityLog::SUBJECT_BOOK,
             'subject_id' => $book->id,
         ]);
+        $this->assertDatabaseHas('notices', [
+            'user_id' => $requester->id,
+            'title' => '貸出申請が却下されました',
+            'body' => '「却下対象書籍」の貸出申請は却下されました。',
+        ]);
     }
 }

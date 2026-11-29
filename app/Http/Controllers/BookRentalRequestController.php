@@ -7,6 +7,7 @@ use App\Models\Book;
 use App\Models\BookRentalRequest;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\NoticeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,9 +61,14 @@ class BookRentalRequestController extends Controller
         return view('book-rental-requests.index', $data);
     }
 
-    public function approve(Request $request, BookRentalRequest $bookRentalRequest, ActivityLogger $activityLogger): RedirectResponse
+    public function approve(
+        Request $request,
+        BookRentalRequest $bookRentalRequest,
+        ActivityLogger $activityLogger,
+        NoticeService $noticeService,
+    ): RedirectResponse
     {
-        $result = DB::transaction(function () use ($request, $bookRentalRequest, $activityLogger) {
+        $result = DB::transaction(function () use ($request, $bookRentalRequest, $activityLogger, $noticeService) {
             $book = Book::query()
                 ->whereKey($bookRentalRequest->book_id)
                 ->lockForUpdate()
@@ -86,6 +92,11 @@ class BookRentalRequestController extends Controller
                 ActivityLog::SUBJECT_BOOK,
                 $book->id,
             );
+            $noticeService->create(
+                $bookRentalRequest->user_id,
+                '貸出申請が承認されました',
+                "「{$book->title}」の貸出申請が承認されました。",
+            );
 
             return [
                 'approved' => true,
@@ -104,12 +115,17 @@ class BookRentalRequestController extends Controller
             ->with('status', "「{$result['title']}」の貸出申請を承認しました。");
     }
 
-    public function reject(Request $request, BookRentalRequest $bookRentalRequest, ActivityLogger $activityLogger): RedirectResponse
+    public function reject(
+        Request $request,
+        BookRentalRequest $bookRentalRequest,
+        ActivityLogger $activityLogger,
+        NoticeService $noticeService,
+    ): RedirectResponse
     {
         $title = $bookRentalRequest->book->title;
         $bookId = $bookRentalRequest->book_id;
 
-        DB::transaction(function () use ($request, $bookRentalRequest, $activityLogger, $bookId): void {
+        DB::transaction(function () use ($request, $bookRentalRequest, $activityLogger, $noticeService, $bookId, $title): void {
             $bookRentalRequest->delete();
 
             $activityLogger->record(
@@ -117,6 +133,11 @@ class BookRentalRequestController extends Controller
                 ActivityLog::ACTION_REJECTED,
                 ActivityLog::SUBJECT_BOOK,
                 $bookId,
+            );
+            $noticeService->create(
+                $bookRentalRequest->user_id,
+                '貸出申請が却下されました',
+                "「{$title}」の貸出申請は却下されました。",
             );
         });
 
