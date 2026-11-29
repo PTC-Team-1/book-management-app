@@ -847,6 +847,13 @@ main .table-light {
 .book-batch-table th:nth-child(8) { width: 150px; }
 .book-batch-table th:nth-child(9) { width: 100px; }
 
+.empty-message-wrapper {
+    width: 100%;
+    padding: 2rem 1rem;
+    color: #64748b;
+    text-align: center;
+}
+
 .book-batch-table th:nth-child(n + 7),
 .book-batch-table td:nth-child(n + 7),
 .book-batch-table details summary,
