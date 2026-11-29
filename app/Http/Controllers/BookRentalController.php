@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
+use App\Models\Book;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BookRentalController extends Controller
 {
@@ -60,7 +64,7 @@ class BookRentalController extends Controller
                     ->withInput();
             }
 
-            if ((int) $book->status !== ConstantsRentalStatus::RENTED) {
+            if ($book->status !== Book::STATUS_RENTED) {
                 return back()
                     ->withErrors(["isbns.{$index}" => "「{$book->title}」は現在貸出中ではありません。"])
                     ->withInput();
@@ -71,17 +75,12 @@ class BookRentalController extends Controller
 
         DB::transaction(function () use ($targetBooks, $request, $activityLogger): void {
             foreach ($targetBooks as $book) {
-                $book->rental_status_id = ConstantsRentalStatus::AVAILABLE;
+                $book->status = Book::STATUS_AVAILABLE;
                 $book->save();
-
-                // 必要に応じて貸出中レコード（rental_requests 等）を削除または完了状態にする場合
-                RentalRequest::query()
-                    ->where('book_id', $book->id)
-                    ->delete();
 
                 $activityLogger->record(
                     $request->user(),
-                    ActivityLog::ACTION_RETURNED ?? 'returned',
+                    ActivityLog::ACTION_RETURNED,
                     ActivityLog::SUBJECT_BOOK,
                     $book->id,
                 );

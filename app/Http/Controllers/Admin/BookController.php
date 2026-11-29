@@ -106,7 +106,7 @@ class BookController extends Controller
                 ], 404);
             }
 
-            if ((int) $book->rental_status_id !== Book::RENTED) {
+            if ($book->status !== Book::STATUS_RENTED) {
                 return response()->json([
                     'message' => 'この書籍は現在貸出中ではありません。',
                 ], 422);
