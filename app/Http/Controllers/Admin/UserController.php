@@ -22,15 +22,23 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
             'role' => ['required', 'in:general,admin'],
+        ], [
+            'name.required' => '社員名を入力してください。',
+            'name.string' => '社員名は文字列で入力してください。',
+            'name.max' => '社員名は255文字以内で入力してください。',
+            'email.required' => 'メールアドレスを入力してください。',
+            'email.email' => 'メールアドレスの形式が正しくありません。',
+            'email.max' => 'メールアドレスは255文字以内で入力してください。',
+            'email.unique' => 'このメールアドレスはすでに登録されています。',
+            'password.required' => 'パスワードを入力してください。',
+            'password.min' => 'パスワードは8文字以上で入力してください。',
+            'password.max' => 'パスワードは255文字以内で入力してください。',
+            'password.confirmed' => 'パスワード確認が一致しません。',
+            'role.required' => '権限を選択してください。',
+            'role.in' => '権限の値が正しくありません。',
         ]);
 
-        $user = new User();
-        $user->name = $validatedData['name'];
-        $user->email = $validatedData['email'];
-        $user->password = $validatedData['password'];
-        $user->role = $validatedData['role'];
-
-        $user->save();
+        $user = User::create($validatedData);
 
         $activityLogger->record(
             $request->user(),
@@ -40,7 +48,7 @@ class UserController extends Controller
         );
 
         $data = [
-            'user' => $validatedData,
+            'user' => $user,
         ];
 
         return view('users.store', $data);
