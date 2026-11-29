@@ -4,7 +4,6 @@
 
 @section('content')
 
-    <!-- ページタイトル -->
     <div class="mb-4">
         <h1 class="fw-bold mb-2">書籍登録完了</h1>
         <p class="text-secondary mb-0">
@@ -12,12 +11,13 @@
         </p>
     </div>
 
-    <!-- 登録完了メッセージ -->
-    <div class="alert alert-success" role="alert">
-        書籍情報を正常に登録しました。
+    <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <div>
+            書籍情報を正常に登録しました。
+        </div>
     </div>
 
-    <!-- 登録した書籍の情報 -->
     <div class="card border-0 shadow-sm">
 
         <div class="card-header bg-white py-3">
@@ -28,101 +28,67 @@
 
             <div class="row g-4">
 
-                <!-- 書籍名 -->
-                <!-- 書籍名 -->
-                <div class="col-12">
-                    <div class="border rounded p-3 h-100">
-                        <div class="text-secondary small mb-2">
-                            書籍名
-                        </div>
-                        <div class="fw-semibold">
-                            {{ $book->title }}
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 著者名 -->
-                <div class="col-12 col-md-6">
-                    <div class="border rounded p-3 h-100">
-                        <div class="text-secondary small mb-2">
-                            著者名
-                        </div>
-                        <div class="fw-semibold">
-                            {{ $book->author ?? '未登録' }}
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 出版社 -->
-                <div class="col-12 col-md-6">
-                    <div class="border rounded p-3 h-100">
-                        <div class="text-secondary small mb-2">
-                            出版社
-                        </div>
-                        <div class="fw-semibold">
-                            {{ $book->publisher ?? '未登録' }}
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ISBN -->
-                <div class="col-12 col-md-6">
-                    <div class="border rounded p-3 h-100">
-                        <div class="text-secondary small mb-2">
-                            ISBN
-                        </div>
-                        <div class="fw-semibold">
-                            {{ $book->isbn ?? '未登録' }}
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 出版日 -->
-                <div class="col-12 col-md-6">
-                    <div class="border rounded p-3 h-100">
-                        <div class="text-secondary small mb-2">
-                            出版日
-                        </div>
-                        <div class="fw-semibold">
-                            {{ $book->published_date ?? '未登録' }}
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 説明文 -->
-                <div class="col-12">
-                    <div class="border rounded p-3 h-100">
-                        <div class="text-secondary small mb-2">
-                            説明文
-                        </div>
-                        <div class="fw-semibold text-break"
-                             style="white-space: pre-wrap;">{{ $book->description ?? '未登録' }}</div>
-                    </div>
-                </div>
-
-                <!-- 書籍画像 -->
-                <div class="col-12">
-                    <div class="border rounded p-3">
-                        <div class="text-secondary small mb-3">
-                            書籍画像
-                        </div>
+                <div class="col-12 col-md-4">
+                    <div class="bg-body-secondary rounded overflow-hidden d-flex justify-content-center align-items-center"
+                        style="aspect-ratio: 3 / 4; width: 100%;">
                         @if (!empty($book->cover_image_path))
                             <img
                                 src="{{ asset('storage/' . $book->cover_image_path) }}"
                                 alt="{{ $book->title }}"
-                                class="img-thumbnail"
-                                style="max-width: 200px; max-height: 280px; object-fit: contain;"
+                                class="w-100 h-100"
+                                style="object-fit: contain;"
                             >
                         @else
-                            <div class="text-secondary">
-                                未登録
+                            <div class="book-thumbnail-placeholder d-flex justify-content-center align-items-center bg-light text-secondary w-100 h-100">
+                                サムネイルなし
                             </div>
                         @endif
-
                     </div>
                 </div>
 
-            <!-- 戻るボタン -->
+                <div class="col-12 col-md-8">
+
+                    <h4 class="fw-bold mb-4">
+                        {{ $book->title }}
+                    </h4>
+
+                    <table class="table table-bordered align-middle mb-0">
+                        <tbody>
+                            <tr>
+                                <th class="table-light">著者</th>
+                                <td>{{ $book->author ?? '未登録' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="table-light">出版社</th>
+                                <td>{{ $book->publisher ?? '未登録' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="table-light">カテゴリ</th>
+                                <td>{{ $book->category?->name ?? '未登録' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="table-light">ISBN</th>
+                                <td>{{ $book->isbn ?? '未登録' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="table-light">出版日</th>
+                                <td>{{ $book->published_date ?? '未登録' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <h6 class="fw-bold mb-3">書籍説明</h6>
+                <div class="bg-light rounded p-3">
+                    <p class="mb-0 text-break">
+                        {{ $book->description ?? '説明は登録されていません。' }}
+                    </p>
+                </div>
+            </div>
+
             <div class="d-flex justify-content-end mt-4 pt-3 border-top">
                 <a href="{{ route('admin.books.create') }}" class="btn btn-primary">
                     書籍登録ページへ戻る
