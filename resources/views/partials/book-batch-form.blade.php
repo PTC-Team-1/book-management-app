@@ -149,6 +149,7 @@
         select.className = 'form-select form-select-sm';
         select.name = `books[${index}][category_id]`;
         select.setAttribute('aria-label', `${index + 1}冊目 カテゴリ`);
+        select.required = true;
         select.appendChild(categoryOptions.content.cloneNode(true));
         select.value = book.category_id || '';
         select.disabled = queue.some((item) => item.status === 'pending' || item.status === 'loading');

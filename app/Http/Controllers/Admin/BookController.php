@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Constants\Category as ConstantsCategory;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Book;
@@ -41,7 +40,7 @@ class BookController extends Controller
             'isbn' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
             'cover_image' => ['nullable', 'image', 'max:2048'],
-            'category_id' => ['nullable', 'integer'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
         ]);
 
         $path = null;
@@ -56,7 +55,7 @@ class BookController extends Controller
             'published_date' => $validatedData['published_date'] ?? null,
             'isbn' => $validatedData['isbn'] ?? null,
             'description' => $validatedData['description'] ?? null,
-            'category_id' => $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE,
+            'category_id' => $validatedData['category_id'],
             'cover_image_path' => $path,
         ]);
 
@@ -170,7 +169,7 @@ class BookController extends Controller
             'books.*.published_date' => ['nullable', 'date'],
             'books.*.description' => ['nullable', 'string'],
             'books.*.cover_image' => ['nullable', 'url', 'max:255'],
-            'category_id' => 'nullable | integer',
+            'books.*.category_id' => ['required', 'integer', 'exists:categories,id'],
         ], [
             'books.required' => '登録する書籍を読み取ってください。',
             'books.min' => '登録する書籍を読み取ってください。',
@@ -202,7 +201,7 @@ class BookController extends Controller
                 $book->isbn = $bookData['isbn'];
                 $book->published_date = $bookData['published_date'] ?? null;
                 $book->description = $bookData['description'] ?? null;
-                $book->category_id = $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE;
+                $book->category_id = $bookData['category_id'];
 
                 if ($request->hasFile('cover_image')) {
                     $path = $request->file('cover_image')->store('books', 'public');
@@ -263,7 +262,7 @@ class BookController extends Controller
             'isbn' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
             'cover_image' => ['nullable', 'image', 'max:2048'],
-            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
         ]);
 
         $cover_image_path = $book->cover_image_path;
@@ -284,7 +283,7 @@ class BookController extends Controller
             'published_date' => $validatedData['published_date'] ?? null,
             'description' => $validatedData['description'] ?? null,
             'cover_image_path' => $cover_image_path,
-            'category_id' => $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE,
+            'category_id' => $validatedData['category_id'],
         ]);
 
         $activityLogger->record(
