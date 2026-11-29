@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
@@ -180,15 +181,27 @@ class UserController extends Controller
             'id' => 'required | exists:users,id',
         ]);
 
-        $user = User::find($validatedData['id']);
-        $user->delete();
+        $user = User::findOrFail($validatedData['id']);
+        $actor = $request->user();
 
-        $activityLogger->record(
-            $request->user(),
-            ActivityLog::ACTION_DELETED,
-            ActivityLog::SUBJECT_USER,
-            $user->id,
-        );
+        if ($user->is($actor)) {
+            return back()->withErrors(['id' => '自分自身を削除することはできません。']);
+        }
+
+        if ($user->role === User::ROLE_ADMIN && User::query()->where('role', User::ROLE_ADMIN)->count() <= 1) {
+            return back()->withErrors(['id' => '最後の管理者を削除することはできません。']);
+        }
+
+        DB::transaction(function () use ($user, $actor, $activityLogger): void {
+            $user->delete();
+
+            $activityLogger->record(
+                $actor,
+                ActivityLog::ACTION_DELETED,
+                ActivityLog::SUBJECT_USER,
+                $user->id,
+            );
+        });
 
         $data = [
             'user' => $user

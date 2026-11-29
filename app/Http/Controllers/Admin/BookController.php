@@ -153,26 +153,26 @@ class BookController extends Controller
                 'message' => '書誌情報APIの設定に問題があります。管理者にお問い合わせください。',
             ], 503);
         } catch (ConnectionException $exception) {
-            Log::warning('OpenBD API connection failed.', [
+            Log::warning('Book metadata API connection failed.', [
                 'exception' => $exception::class,
             ]);
 
             return response()->json([
-                'message' => 'OpenBDに接続できませんでした。時間をおいて再度お試しください。',
+                'message' => '書誌情報APIに接続できませんでした。時間をおいて再度お試しください。',
             ], 503);
         } catch (RequestException $exception) {
-            Log::warning('OpenBD API returned an unsuccessful response.', [
+            Log::warning('Book metadata API returned an unsuccessful response.', [
                 'status' => $exception->response->status(),
             ]);
 
             return response()->json([
-                'message' => 'OpenBDから書籍情報を取得できませんでした。',
+                'message' => '書誌情報APIから書籍情報を取得できませんでした。',
             ], 502);
         }
 
         if ($bookInfo === null) {
             return response()->json([
-                'message' => 'OpenBDに該当する書籍情報が見つかりませんでした。手入力してください。',
+                'message' => '書誌情報APIに該当する書籍情報が見つかりませんでした。手入力してください。',
             ], 404);
         }
 
@@ -409,14 +409,23 @@ class BookController extends Controller
 
     public function delete(Request $request, Book $book, ActivityLogger $activityLogger)
     {
-        $book->delete();
+        $coverImagePath = $book->cover_image_path;
 
-        $activityLogger->record(
-            $request->user(),
-            ActivityLog::ACTION_DELETED,
-            ActivityLog::SUBJECT_BOOK,
-            $book->id,
-        );
+        DB::transaction(function () use ($book, $request, $activityLogger): void {
+            $book->delete();
+
+            $activityLogger->record(
+                $request->user(),
+                ActivityLog::ACTION_DELETED,
+                ActivityLog::SUBJECT_BOOK,
+                $book->id,
+            );
+        });
+
+        if ($coverImagePath) {
+            Storage::disk('public')->delete($coverImagePath);
+            $book->cover_image_path = null;
+        }
 
         $data = [
             'book' => $book

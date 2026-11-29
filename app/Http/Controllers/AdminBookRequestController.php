@@ -33,7 +33,6 @@ class AdminBookRequestController extends Controller
             'admin_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        error_log($validatedData['status']);
         $bookRequest->update([
             'status' => $validatedData['status'],
             'admin_note' => $validatedData['admin_note'] ?? null,

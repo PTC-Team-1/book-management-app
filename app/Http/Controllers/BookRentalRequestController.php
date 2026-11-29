@@ -49,6 +49,7 @@ class BookRentalRequestController extends Controller
     public function index()
     {
         $bookRentalRequests = BookRentalRequest::query()
+            ->with(['book', 'user'])
             ->latest()
             ->paginate(10);
 

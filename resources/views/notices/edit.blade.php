@@ -38,7 +38,9 @@
                         id="title"
                         name="title"
                         value="{{ old('title', $notice->title) }}"
+                        maxlength="255"
                         class="form-control @error('title') is-invalid @enderror"
+                        required
                     >
                     @error('title')
                         <div class="invalid-feedback">{{ $message }}</div>
@@ -51,6 +53,8 @@
                         id="body"
                         name="body"
                         rows="8"
+                        maxlength="5000"
+                        required
                         class="form-control @error('body') is-invalid @enderror"
                     >{{ old('body', $notice->body) }}</textarea>
                     @error('body')
