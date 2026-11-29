@@ -51,5 +51,8 @@ return [
             'openbd' => App\Services\OpenBdLookupService::class,
         ],
     ],
+    'book_cover' => [
+        'timeout' => (int) env('BOOK_COVER_TIMEOUT', 15),
+    ],
 
 ];

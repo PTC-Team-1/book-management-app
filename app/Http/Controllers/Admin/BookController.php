@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Exceptions\BookMetadataProviderConfigurationException;
+use App\Exceptions\CoverImageDownloadException;
 use App\Models\ActivityLog;
 use App\Models\Book;
 use App\Models\Category;
 use App\Services\ActivityLogger;
 use App\Services\BookMetadataLookupService;
+use App\Services\CoverImageStorageService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
@@ -187,7 +189,11 @@ class BookController extends Controller
         return response()->json($bookInfo);
     }
 
-    public function storeBatch(Request $request, ActivityLogger $activityLogger): RedirectResponse
+    public function storeBatch(
+        Request $request,
+        ActivityLogger $activityLogger,
+        CoverImageStorageService $coverImageStorageService,
+    ): RedirectResponse
     {
         $books = $request->input('books');
         if (is_array($books)) {
@@ -231,34 +237,54 @@ class BookController extends Controller
             }
         }
 
-        // 2026年11月25日追加: 一括登録と各書籍の操作履歴を同じトランザクションで保存する。
-        DB::transaction(function () use ($validatedData, $request, $activityLogger): void {
-            foreach ($validatedData['books'] as $bookData) {
-                $book = new Book;
-                $book->title = $bookData['title'];
-                $book->author = $bookData['author'] ?? null;
-                $book->publisher = $bookData['publisher'] ?? null;
-                $book->isbn = $bookData['isbn'];
-                $book->published_date = $bookData['published_date'] ?? null;
-                $book->description = $bookData['description'] ?? null;
-                $book->category_id = $bookData['category_id'];
+        $coverImagePaths = [];
 
-                if ($request->hasFile('cover_image')) {
-                    $path = $request->file('cover_image')->store('books', 'public');
-
-                    $book->cover_image_path = $path;
+        try {
+            foreach ($validatedData['books'] as $index => $bookData) {
+                if (! empty($bookData['cover_image'])) {
+                    $coverImagePaths[$index] = $coverImageStorageService->storeFromUrl($bookData['cover_image']);
                 }
-
-                $book->save();
-
-                $activityLogger->record(
-                    $request->user(),
-                    ActivityLog::ACTION_CREATED,
-                    ActivityLog::SUBJECT_BOOK,
-                    $book->id,
-                );
             }
-        });
+        } catch (CoverImageDownloadException $exception) {
+            foreach ($coverImagePaths as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            return back()
+                ->withErrors(["books.{$index}.cover_image" => $exception->getMessage()])
+                ->withInput();
+        }
+
+        try {
+            // 2026年11月25日追加: 一括登録と各書籍の操作履歴を同じトランザクションで保存する。
+            DB::transaction(function () use ($validatedData, $coverImagePaths, $request, $activityLogger): void {
+                foreach ($validatedData['books'] as $index => $bookData) {
+                    $book = new Book;
+                    $book->title = $bookData['title'];
+                    $book->author = $bookData['author'] ?? null;
+                    $book->publisher = $bookData['publisher'] ?? null;
+                    $book->isbn = $bookData['isbn'];
+                    $book->published_date = $bookData['published_date'] ?? null;
+                    $book->description = $bookData['description'] ?? null;
+                    $book->category_id = $bookData['category_id'];
+                    $book->cover_image_path = $coverImagePaths[$index] ?? null;
+                    $book->save();
+
+                    $activityLogger->record(
+                        $request->user(),
+                        ActivityLog::ACTION_CREATED,
+                        ActivityLog::SUBJECT_BOOK,
+                        $book->id,
+                    );
+                }
+            });
+        } catch (\Throwable $exception) {
+            foreach ($coverImagePaths as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            throw $exception;
+        }
 
         return redirect()
             ->route('admin.books.create')

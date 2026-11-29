@@ -374,6 +374,7 @@
                 cover_image: '',
                 thumbnail: '',
                 ...result,
+                cover_image: String(result.thumbnail || ''),
                 status: 'ready',
                 error: '',
             });
