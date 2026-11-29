@@ -84,7 +84,7 @@
                                     貸出申請
                                 </button>
                             </form>
-                        @else
+                        @elseif ($book->isAvailable())
                             <span class="badge bg-warning text-dark">
                                 貸出申請中
                             </span>
