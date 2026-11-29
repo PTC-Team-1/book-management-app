@@ -99,6 +99,9 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="p-3">
+                    {{ $bookRentalRequests->links('pagination::bootstrap-5') }}
+                </div>
             @else
                 <div class="text-center py-5">
                     <h5 class="fw-bold mb-2">
