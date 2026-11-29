@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Constants\RentalStatus as ConstantsRentalStatus;
 use App\Models\ActivityLog;
 use App\Models\Book;
 use App\Models\BookRentalRequest;
-use App\Models\RentalRequest;
+use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,12 +16,33 @@ class BookRentalRequestController extends Controller
     // 一般社員用
     public function store(Request $request, Book $book): RedirectResponse
     {
-        $request->user()->bookRentalRequests()->create([
-            'book_id' => $book->id,
-        ]);
+        abort_unless($request->user()->role === User::ROLE_GENERAL, 403);
+
+        $result = DB::transaction(function () use ($book, $request): array {
+            $lockedBook = Book::query()
+                ->whereKey($book->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $lockedBook->isAvailable()) {
+                return ['created' => false, 'message' => 'この書籍は現在貸出中です。'];
+            }
+
+            if ($lockedBook->bookRentalRequests()->exists()) {
+                return ['created' => false, 'message' => 'この書籍にはすでに貸出申請があります。'];
+            }
+
+            $request->user()->bookRentalRequests()->create([
+                'book_id' => $lockedBook->id,
+                'status' => 'pending',
+            ]);
+
+            return ['created' => true, 'message' => '貸出申請を送信しました。'];
+        });
 
         return redirect()
-            ->route('books.detail', ['book' => $book->id]);
+            ->route('books.detail', ['book' => $book->id])
+            ->with($result['created'] ? 'status' : 'error', $result['message']);
     }
 
     // 管理者用

@@ -16,6 +16,14 @@
         </div>
     </div>
 
+    @if (session('status'))
+        <div class="alert alert-success" role="status">{{ session('status') }}</div>
+    @endif
+
+    @if (session('error'))
+        <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
+    @endif
+
     <!-- 書籍情報 -->
     <div class="card border-0 shadow-sm mb-5 book-detail-card">
         <div class="card-body p-4">
@@ -77,14 +85,14 @@
                             @endif
                         </div>
 
-                        @if ($canRequstBook)
+                        @if ($canRequstBook && Auth::user()->role === \App\Models\User::ROLE_GENERAL)
                             <form action="{{ route('books.rentals.request.store', ['book' => $book]) }}" method="POST" class="d-inline-flex">
                                 @csrf
                                 <button type="submit" class="btn btn-primary">
                                     貸出申請
                                 </button>
                             </form>
-                        @elseif ($book->isAvailable())
+                        @elseif ($book->isAvailable() && Auth::user()->role === \App\Models\User::ROLE_GENERAL)
                             <span class="badge bg-warning text-dark">
                                 貸出申請中
                             </span>
