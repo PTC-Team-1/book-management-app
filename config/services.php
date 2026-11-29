@@ -53,6 +53,10 @@ return [
     ],
     'book_cover' => [
         'timeout' => (int) env('BOOK_COVER_TIMEOUT', 15),
+        'allowed_hosts' => array_filter(array_map(
+            'trim',
+            explode(',', env('BOOK_COVER_ALLOWED_HOSTS', 'books.google.com,books.googleusercontent.com,cover.openbd.jp')),
+        )),
     ],
 
 ];
