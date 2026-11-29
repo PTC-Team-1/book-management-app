@@ -218,15 +218,12 @@
                     <!-- ボタン -->
                     <div class="d-flex justify-content-between gap-2 mt-4 pt-3 border-top">
 
-                        <button
-                            type="submit"
+                        <a
+                            href="{{ route('admin.books.erase', ['book' => $book]) }}"
                             class="btn btn-outline-danger"
-                            formaction="/admin/books/erase"
-                            formmethod="POST"
-                            formnovalidate
                         >
                             書籍の削除確認へ
-                        </button>
+                        </a>
 
                         <div class="d-flex gap-2">
                             <a href="{{ route('admin.books.edit') }}"
