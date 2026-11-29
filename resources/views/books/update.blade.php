@@ -69,6 +69,10 @@
                                 <td>{{ $book->publisher ?? '未登録' }}</td>
                             </tr>
                             <tr>
+                                <th class="table-light">カテゴリ</th>
+                                <td>{{ $book->category?->name ?? '未登録' }}</td>
+                            </tr>
+                            <tr>
                                 <th class="table-light">ISBN</th>
                                 <td>{{ $book->isbn ?? '未登録' }}</td>
                             </tr>
