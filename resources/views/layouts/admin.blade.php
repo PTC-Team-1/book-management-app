@@ -90,6 +90,11 @@
                         書籍貸出申請
                     </a>
 
+                    <a href="{{ route('admin.books.rentals.lend.index') }}"
+                       @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.lend.index')])>
+                        書籍貸出
+                    </a>
+
                     <a href="{{ route('admin.books.rentals.return.index') }}"
                        @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.return.index')])>
                         書籍返却

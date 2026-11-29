@@ -35,7 +35,10 @@ class BookRentalRequestRejectionTest extends TestCase
         $response
             ->assertRedirect(route('admin.books.rentals.request.index'))
             ->assertSessionHas('status', '「却下対象書籍」の貸出申請を却下しました。');
-        $this->assertDatabaseMissing('book_rental_requests', ['id' => $rentalRequest->id]);
+        $this->assertDatabaseHas('book_rental_requests', [
+            'id' => $rentalRequest->id,
+            'status' => BookRentalRequest::STATUS_REJECTED,
+        ]);
         $this->assertDatabaseHas('books', [
             'id' => $book->id,
             'status' => Book::STATUS_AVAILABLE,

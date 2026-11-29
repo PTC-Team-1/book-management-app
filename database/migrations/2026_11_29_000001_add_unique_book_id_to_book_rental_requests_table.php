@@ -9,14 +9,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('book_rental_requests', function (Blueprint $table): void {
-            $table->unique('book_id');
+            $table->index(['book_id', 'status']);
         });
     }
 
     public function down(): void
     {
         Schema::table('book_rental_requests', function (Blueprint $table): void {
-            $table->dropUnique(['book_id']);
+            $table->dropIndex(['book_id', 'status']);
         });
     }
 };

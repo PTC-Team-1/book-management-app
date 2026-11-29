@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Book extends Model
 {
     public const STATUS_AVAILABLE = 'available';
+    public const STATUS_RESERVED = 'reserved';
     public const STATUS_RENTED = 'rented';
 
     public function comments(): HasMany
@@ -58,7 +59,7 @@ class Book extends Model
         // 貸出状態
         $isRentalAvailable = $this->isAvailable();
         // 貸出申請状態
-        $hasRentalRequest = $this->bookRentalRequests()->exists();
+        $hasRentalRequest = $this->bookRentalRequests()->active()->exists();
 
         return $isRentalAvailable && !$hasRentalRequest;
     }
@@ -75,7 +76,9 @@ class Book extends Model
     {
         return match ($this->status) {
             self::STATUS_AVAILABLE => '貸出可',
+            self::STATUS_RESERVED => '貸出準備中',
             self::STATUS_RENTED => '貸出中',
+            default => '状態不明',
         };
     }
 }

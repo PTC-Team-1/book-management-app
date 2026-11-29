@@ -19,6 +19,8 @@ class ActivityLog extends Model
 
     public const ACTION_RETURNED = 'returned';
 
+    public const ACTION_LENT = 'lent';
+
     public const SUBJECT_BOOK = 'book';
 
     public const SUBJECT_USER = 'user';

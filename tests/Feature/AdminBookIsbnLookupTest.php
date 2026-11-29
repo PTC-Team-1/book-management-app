@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Book;
+use App\Models\BookRentalRequest;
 use App\Models\Category;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,6 +56,25 @@ class AdminBookIsbnLookupTest extends TestCase
         $response
             ->assertUnprocessable()
             ->assertJsonPath('message', 'この書籍は現在貸出中ではありません。');
+    }
+
+    public function test_an_approved_book_is_returned_as_a_lending_candidate(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $requester = User::factory()->create(['role' => User::ROLE_GENERAL, 'name' => '申請者']);
+        $book = $this->createBook('9781234567890', Book::STATUS_RESERVED);
+        BookRentalRequest::query()->create([
+            'book_id' => $book->id,
+            'user_id' => $requester->id,
+            'status' => BookRentalRequest::STATUS_APPROVED,
+        ]);
+
+        $this->actingAs($admin)->getJson(route('admin.books.isbn-lookup', [
+            'isbn' => '9781234567890',
+            'mode' => 'lend',
+        ]))->assertOk()
+            ->assertJsonPath('id', $book->id)
+            ->assertJsonPath('user_name', '申請者');
     }
 
     public function test_an_existing_isbn_cannot_be_looked_up_for_registration(): void

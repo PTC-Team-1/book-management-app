@@ -31,10 +31,19 @@ class NoticeCreationTest extends TestCase
         $this->actingAs($admin)->post(route('admin.books.rentals.request.approve', $rentalRequest))
             ->assertRedirect(route('admin.books.rentals.request.index'));
 
+        $this->assertDatabaseHas('books', [
+            'id' => $book->id,
+            'status' => Book::STATUS_RESERVED,
+        ]);
+        $this->assertDatabaseHas('book_rental_requests', [
+            'id' => $rentalRequest->id,
+            'status' => BookRentalRequest::STATUS_APPROVED,
+        ]);
+
         $this->assertDatabaseHas('notices', [
             'user_id' => $requester->id,
             'title' => '貸出申請が承認されました',
-            'body' => '「承認対象書籍」の貸出申請が承認されました。',
+            'body' => '「承認対象書籍」の貸出申請を承認しました。管理者から書籍を受け取ってください。',
         ]);
     }
 

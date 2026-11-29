@@ -29,13 +29,13 @@ class BookRentalRequestController extends Controller
                 return ['created' => false, 'message' => 'この書籍は現在貸出中です。'];
             }
 
-            if ($lockedBook->bookRentalRequests()->exists()) {
+            if ($lockedBook->bookRentalRequests()->active()->exists()) {
                 return ['created' => false, 'message' => 'この書籍にはすでに貸出申請があります。'];
             }
 
             $request->user()->bookRentalRequests()->create([
                 'book_id' => $lockedBook->id,
-                'status' => 'pending',
+                'status' => BookRentalRequest::STATUS_PENDING,
             ]);
 
             return ['created' => true, 'message' => '貸出申請を送信しました。'];
@@ -50,6 +50,7 @@ class BookRentalRequestController extends Controller
     public function index()
     {
         $bookRentalRequests = BookRentalRequest::query()
+            ->where('status', BookRentalRequest::STATUS_PENDING)
             ->with(['book', 'user'])
             ->latest()
             ->paginate(10);
@@ -69,12 +70,16 @@ class BookRentalRequestController extends Controller
     ): RedirectResponse
     {
         $result = DB::transaction(function () use ($request, $bookRentalRequest, $activityLogger, $noticeService) {
+            $rentalRequest = BookRentalRequest::query()
+                ->whereKey($bookRentalRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
             $book = Book::query()
-                ->whereKey($bookRentalRequest->book_id)
+                ->whereKey($rentalRequest->book_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! $book->isAvailable()) {
+            if ($rentalRequest->status !== BookRentalRequest::STATUS_PENDING || ! $book->isAvailable()) {
                 return [
                     'approved' => false,
                     'title' => $book->title,
@@ -82,10 +87,10 @@ class BookRentalRequestController extends Controller
             }
 
             $book->update([
-                'status' => Book::STATUS_RENTED,
+                'status' => Book::STATUS_RESERVED,
             ]);
 
-            $bookRentalRequest->delete();
+            $rentalRequest->update(['status' => BookRentalRequest::STATUS_APPROVED]);
             $activityLogger->record(
                 $request->user(),
                 ActivityLog::ACTION_APPROVED,
@@ -93,9 +98,9 @@ class BookRentalRequestController extends Controller
                 $book->id,
             );
             $noticeService->create(
-                $bookRentalRequest->user_id,
+                $rentalRequest->user_id,
                 '貸出申請が承認されました',
-                "「{$book->title}」の貸出申請が承認されました。",
+                "「{$book->title}」の貸出申請を承認しました。管理者から書籍を受け取ってください。",
             );
 
             return [
@@ -122,11 +127,20 @@ class BookRentalRequestController extends Controller
         NoticeService $noticeService,
     ): RedirectResponse
     {
-        $title = $bookRentalRequest->book->title;
-        $bookId = $bookRentalRequest->book_id;
+        $result = DB::transaction(function () use ($request, $bookRentalRequest, $activityLogger, $noticeService): array {
+            $rentalRequest = BookRentalRequest::query()
+                ->with('book')
+                ->whereKey($bookRentalRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        DB::transaction(function () use ($request, $bookRentalRequest, $activityLogger, $noticeService, $bookId, $title): void {
-            $bookRentalRequest->delete();
+            if ($rentalRequest->status !== BookRentalRequest::STATUS_PENDING) {
+                return ['rejected' => false, 'title' => $rentalRequest->book->title];
+            }
+
+            $title = $rentalRequest->book->title;
+            $bookId = $rentalRequest->book_id;
+            $rentalRequest->update(['status' => BookRentalRequest::STATUS_REJECTED]);
 
             $activityLogger->record(
                 $request->user(),
@@ -135,14 +149,21 @@ class BookRentalRequestController extends Controller
                 $bookId,
             );
             $noticeService->create(
-                $bookRentalRequest->user_id,
+                $rentalRequest->user_id,
                 '貸出申請が却下されました',
                 "「{$title}」の貸出申請は却下されました。",
             );
+            return ['rejected' => true, 'title' => $title];
         });
+
+        if (! $result['rejected']) {
+            return redirect()
+                ->route('admin.books.rentals.request.index')
+                ->with('error', "「{$result['title']}」の貸出申請はすでに処理済みです。");
+        }
 
         return redirect()
             ->route('admin.books.rentals.request.index')
-            ->with('status', "「{$title}」の貸出申請を却下しました。");
+            ->with('status', "「{$result['title']}」の貸出申請を却下しました。");
     }
 }

@@ -15,6 +15,12 @@ Route::post('/books/rentals/requests/{bookRentalRequest}/approve', [BookRentalRe
 Route::post('/books/rentals/requests/{bookRentalRequest}/reject', [BookRentalRequestController::class, 'reject'])
     ->name('books.rentals.request.reject');
 
+// 承認済み書籍の貸出確定ページ・アクション
+Route::get('/books/rentals/lend', [BookRentalController::class, 'lendIndex'])
+    ->name('books.rentals.lend.index');
+Route::post('/books/rentals/lend/batch-store', [BookRentalController::class, 'lendBatch'])
+    ->name('books.rentals.lend.batch-store');
+
 // 書籍返却入力フォームページ
 Route::get('/books/rentals/return', [BookRentalController::class, 'index'])
     ->name('books.rentals.return.index');

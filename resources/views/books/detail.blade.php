@@ -78,6 +78,10 @@
                                 <span class="badge bg-success">
                                     貸出可
                                 </span>
+                            @elseif ($book->status === \App\Models\Book::STATUS_RESERVED)
+                                <span class="badge bg-warning text-dark">
+                                    貸出準備中
+                                </span>
                             @else
                                 <span class="badge bg-secondary">
                                     貸出中
@@ -92,6 +96,10 @@
                                     貸出申請
                                 </button>
                             </form>
+                        @elseif ($currentUserRentalStatus === \App\Models\BookRentalRequest::STATUS_APPROVED && Auth::user()->role === \App\Models\User::ROLE_GENERAL)
+                            <span class="badge bg-warning text-dark">
+                                受取待ち
+                            </span>
                         @elseif ($book->isAvailable() && Auth::user()->role === \App\Models\User::ROLE_GENERAL)
                             <span class="badge bg-warning text-dark">
                                 貸出申請中

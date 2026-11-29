@@ -7,6 +7,7 @@ use App\Exceptions\BookMetadataProviderConfigurationException;
 use App\Exceptions\CoverImageDownloadException;
 use App\Models\ActivityLog;
 use App\Models\Book;
+use App\Models\BookRentalRequest;
 use App\Models\Category;
 use App\Services\ActivityLogger;
 use App\Services\BookMetadataLookupService;
@@ -103,13 +104,13 @@ class BookController extends Controller
 
         $validatedData = $request->validate([
             'isbn' => ['required', 'regex:/\A(?:\d{13}|\d{9}[\dX])\z/'],
-            'mode' => ['nullable', 'in:create,return'],
+            'mode' => ['nullable', 'in:create,return,lend'],
         ], [
             'isbn.required' => 'ISBNを読み取ってください。',
             'isbn.regex' => 'ISBNを正しく読み取れませんでした。',
         ]);
 
-        if (($validatedData['mode'] ?? 'create') === 'return') {
+        if (in_array($validatedData['mode'] ?? 'create', ['return', 'lend'], true)) {
             $book = Book::query()
                 ->where('normalized_isbn', $validatedData['isbn'])
                 ->first();
@@ -120,15 +121,35 @@ class BookController extends Controller
                 ], 404);
             }
 
-            if ($book->status !== Book::STATUS_RENTED) {
+            $isReturn = ($validatedData['mode'] ?? 'create') === 'return';
+            $expectedStatus = $isReturn ? Book::STATUS_RENTED : Book::STATUS_RESERVED;
+            if ($book->status !== $expectedStatus) {
                 return response()->json([
-                    'message' => 'この書籍は現在貸出中ではありません。',
+                    'message' => $isReturn
+                        ? 'この書籍は現在貸出中ではありません。'
+                        : 'この書籍は現在貸出準備中ではありません。',
+                ], 422);
+            }
+
+            $rentalRequest = BookRentalRequest::query()
+                ->where('book_id', $book->id)
+                ->where('status', $isReturn ? BookRentalRequest::STATUS_LENT : BookRentalRequest::STATUS_APPROVED)
+                ->with('user')
+                ->latest('id')
+                ->first();
+
+            if (! $isReturn && ! $rentalRequest) {
+                return response()->json([
+                    'message' => $isReturn
+                        ? 'この書籍の貸出記録が見つかりません。'
+                        : 'この書籍の承認済み貸出申請が見つかりません。',
                 ], 422);
             }
 
             return response()->json([
                 'id' => $book->id,
                 'title' => $book->title,
+                'user_name' => $rentalRequest?->user?->name,
             ]);
         }
 
