@@ -51,7 +51,7 @@ class CommentController extends Controller
     public function edit(Request $request, Comment $comment): View|RedirectResponse
     {
         // ページアクセスの権限のチェック
-        $commentOwnerId = $comment->user->id;
+        $commentOwnerId = $comment->user_id;
         $user = $request->user();
         if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
             return redirect()
@@ -71,7 +71,7 @@ class CommentController extends Controller
     public function update(Request $request, Comment $comment, ActivityLogger $activityLogger): RedirectResponse
     {
         // アクションの権限チェック
-        $commentOwnerId = $comment->user->id;
+        $commentOwnerId = $comment->user_id;
         $user = $request->user();
         if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
             return redirect()
@@ -101,7 +101,7 @@ class CommentController extends Controller
     public function erase(Request $request, Comment $comment): View|RedirectResponse
     {
         // ページアクセスの権限のチェック
-        $commentOwnerId = $comment->user->id;
+        $commentOwnerId = $comment->user_id;
         $user = $request->user();
         if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
             return redirect()
@@ -121,7 +121,7 @@ class CommentController extends Controller
     public function delete(Request $request, Comment $comment, ActivityLogger $activityLogger): RedirectResponse
     {
         // アクションの権限チェック
-        $commentOwnerId = $comment->user->id;
+        $commentOwnerId = $comment->user_id;
         $user = $request->user();
         if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
             return redirect()

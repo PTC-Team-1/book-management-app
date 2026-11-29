@@ -173,10 +173,10 @@
                     <div class="d-flex justify-content-between align-items-center mb-2">
 
                         <div class="fw-semibold">
-                            {{ $comment->user->name}}
+                            {{ $comment->user?->name ?? '退職済み社員' }}
                         </div>
 
-                        @if (Auth::user()->id === $comment->user->id || Auth::user()->isAdmin())
+                        @if (Auth::user()->id === $comment->user_id || Auth::user()->isAdmin())
                             <div class="d-flex gap-2">
                                 <a href="{{ route('books.comments.edit', ['comment' => $comment]) }}"
                                 class="btn btn-outline-primary btn-sm">
