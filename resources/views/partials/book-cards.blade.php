@@ -35,7 +35,6 @@
                 </p>
                 <p class="book-catalog-description small mb-0">{{ $book->description ?? '未登録' }}</p>
             </div>
-
             <div class="card-footer bg-white book-catalog-card-footer">
                 <a href="{{ route('books.detail', ['book' => $book]) }}" class="btn btn-outline-primary btn-sm w-100">詳細を見る</a>
             </div>

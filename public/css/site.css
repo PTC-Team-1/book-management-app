@@ -1286,6 +1286,7 @@ main .book-catalog-card {
 
 .book-catalog-card-footer {
     padding: 0 1.2rem 1.2rem;
+    border-top: 0;
 }
 
 main .book-detail-card {
