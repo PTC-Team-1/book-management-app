@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\BookMetadataProviderConfigurationException;
 use App\Models\ActivityLog;
 use App\Models\Book;
 use App\Models\Category;
 use App\Services\ActivityLogger;
-use App\Services\OpenBdLookupService;
+use App\Services\BookMetadataLookupService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
@@ -93,7 +94,7 @@ class BookController extends Controller
         return view('books.store', $data);
     }
 
-    public function lookupIsbn(Request $request, OpenBdLookupService $openBdLookupService): JsonResponse
+    public function lookupIsbn(Request $request, BookMetadataLookupService $bookMetadataLookupService): JsonResponse
     {
         $rawIsbn = $request->query('isbn');
         $isbn = is_string($rawIsbn)
@@ -150,7 +151,15 @@ class BookController extends Controller
         }
 
         try {
-            $bookInfo = $openBdLookupService->lookup($validatedData['isbn']);
+            $bookInfo = $bookMetadataLookupService->lookup($validatedData['isbn']);
+        } catch (BookMetadataProviderConfigurationException $exception) {
+            Log::error('Book metadata provider is misconfigured.', [
+                'exception' => $exception::class,
+            ]);
+
+            return response()->json([
+                'message' => '書誌情報APIの設定に問題があります。管理者にお問い合わせください。',
+            ], 503);
         } catch (ConnectionException $exception) {
             Log::warning('OpenBD API connection failed.', [
                 'exception' => $exception::class,

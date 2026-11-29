@@ -49,6 +49,7 @@
                 <thead class="table-light">
                     <tr>
                         <th scope="col">ISBN</th>
+                        <th scope="col">表紙</th>
                         <th scope="col">書名</th>
                         <th scope="col">著者</th>
                         <th scope="col">出版社</th>
@@ -96,6 +97,7 @@
             category_id: String(book.category_id || ''),
             description: String(book.description || ''),
             cover_image: String(book.cover_image ?? book.cover_image_url ?? ''),
+            thumbnail: String(book.thumbnail ?? book.cover_image ?? book.cover_image_url ?? ''),
             status: 'ready',
             error: '',
         }))
@@ -186,6 +188,24 @@
                     field === 'published_date' ? 'date' : 'text'
                 );
                 row.appendChild(cell);
+
+                if (field === 'isbn') {
+                    const thumbnailCell = document.createElement('td');
+
+                    if (book.thumbnail) {
+                        const thumbnail = document.createElement('img');
+                        thumbnail.src = book.thumbnail;
+                        thumbnail.alt = book.title ? `${book.title}の表紙` : '書籍の表紙';
+                        thumbnail.className = 'book-batch-thumbnail img-thumbnail';
+                        thumbnail.loading = 'lazy';
+                        thumbnailCell.appendChild(thumbnail);
+                    } else {
+                        thumbnailCell.className = 'text-center text-secondary small';
+                        thumbnailCell.textContent = '画像なし';
+                    }
+
+                    row.appendChild(thumbnailCell);
+                }
             });
 
             const categoryCell = document.createElement('td');
@@ -352,6 +372,7 @@
                 category_id: '',
                 description: '',
                 cover_image: '',
+                thumbnail: '',
                 ...result,
                 status: 'ready',
                 error: '',
@@ -373,6 +394,7 @@
                     category_id: '',
                     description: '',
                     cover_image: '',
+                    thumbnail: '',
                     status: 'failed',
                     error: message,
                 });

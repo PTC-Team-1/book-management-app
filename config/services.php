@@ -39,5 +39,17 @@ return [
         'proxy' => env('OPENBD_PROXY'),
         'timeout' => (int) env('OPENBD_TIMEOUT', 15),
     ],
+    'google_books' => [
+        'base_url' => env('GOOGLE_BOOKS_BASE_URL', 'https://www.googleapis.com/books/v1/volumes'),
+        'api_key' => env('GOOGLE_BOOKS_API_KEY'),
+        'timeout' => (int) env('GOOGLE_BOOKS_TIMEOUT', 15),
+    ],
+    'book_metadata' => [
+        'provider' => env('BOOK_METADATA_PROVIDER', 'google_books'),
+        'providers' => [
+            'google_books' => App\Services\GoogleBooksLookupService::class,
+            'openbd' => App\Services\OpenBdLookupService::class,
+        ],
+    ],
 
 ];
