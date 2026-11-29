@@ -81,17 +81,23 @@
                                 {{ $announcement->created_at->copy()->setTimezone('Asia/Tokyo')->format('Y年m月d日 H:i') }}
                             </time>
                         </div>
-                        <form
-                            action="{{ route('admin.announcements.destroy', $announcement) }}"
-                            method="POST"
-                            onsubmit="return confirm('このお知らせを削除しますか？');"
-                        >
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">
-                                削除
-                            </button>
-                        </form>
+                        <div class="d-flex flex-shrink-0 align-self-sm-start gap-2">
+                            <a href="{{ route('admin.announcements.edit', $announcement) }}" class="btn btn-outline-primary btn-sm text-nowrap">
+                                編集
+                            </a>
+                            <form
+                                action="{{ route('admin.announcements.destroy', $announcement) }}"
+                                method="POST"
+                                class="m-0"
+                                onsubmit="return confirm('このお知らせを削除しますか？');"
+                            >
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">
+                                    削除
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </div>
             </article>
