@@ -3,7 +3,14 @@
         <div class="card-body p-4">
             <div class="d-flex flex-column flex-sm-row justify-content-between gap-2 mb-3">
                 <h3 class="h5 fw-bold mb-0">{{ $bookRequest->title }}</h3>
-                <span class="badge text-bg-secondary align-self-start">
+                <span @class([
+                    'badge align-self-start',
+                    'text-bg-info' => $bookRequest->status === \App\Models\BookRequest::STATUS_PENDING,
+                    'text-white' => $bookRequest->status === \App\Models\BookRequest::STATUS_PENDING,
+                    'text-bg-warning' => $bookRequest->status === \App\Models\BookRequest::STATUS_REVIEWING,
+                    'text-bg-success' => $bookRequest->status === \App\Models\BookRequest::STATUS_PURCHASED,
+                    'text-bg-secondary' => $bookRequest->status === \App\Models\BookRequest::STATUS_DECLINED,
+                ])>
                     {{ $statuses[$bookRequest->status] ?? $bookRequest->status }}
                 </span>
             </div>
