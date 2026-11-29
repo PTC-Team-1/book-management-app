@@ -14,7 +14,7 @@
             </button>
         </div>
         <div class="form-text">
-            リーダーが読み取り後にEnterを送る設定なら自動で追加されます。
+            リーダーが読み取り後にEnterを送る設定なら自動で追加されます。<br>
             Enterを送らない場合は「ISBNを追加」を押してください。
             ISBNを追加した後も次の読み取りを続けられます。
         </div>
@@ -59,14 +59,11 @@
                         <th scope="col">操作</th>
                     </tr>
                 </thead>
-                <tbody id="book-queue">
-                    <tr id="empty-queue">
-                        <td colspan="9" class="text-center text-secondary p-4">
-                            ISBNを読み取ると、ここに書籍が追加されます。
-                        </td>
-                    </tr>
-                </tbody>
+                <tbody id="book-queue"></tbody>
             </table>
+        </div>
+        <div id="empty-queue" class="empty-message-wrapper" role="status">
+            ISBNを読み取ると、ここに書籍が追加されます。
         </div>
 
         <div class="card-body d-flex justify-content-end">
@@ -81,6 +78,7 @@
     const isbnInput = document.getElementById('batch-isbn');
     const addButton = document.getElementById('add-isbn');
     const queueBody = document.getElementById('book-queue');
+    const emptyQueue = document.getElementById('empty-queue');
     const queueCount = document.getElementById('queue-count');
     const saveButton = document.getElementById('save-batch');
     const scanStatus = document.getElementById('scan-status');
@@ -162,17 +160,13 @@
         queueBody.replaceChildren();
 
         if (queue.length === 0) {
-            const row = document.createElement('tr');
-            const cell = document.createElement('td');
-            cell.colSpan = 9;
-            cell.className = 'text-center text-secondary p-4';
-            cell.textContent = 'ISBNを読み取ると、ここに書籍が追加されます。';
-            row.appendChild(cell);
-            queueBody.appendChild(row);
+            emptyQueue.classList.remove('d-none');
             updateControls();
 
             return;
         }
+
+        emptyQueue.classList.add('d-none');
 
         queue.forEach((book, index) => {
             const row = document.createElement('tr');
