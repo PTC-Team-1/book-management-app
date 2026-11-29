@@ -5,6 +5,8 @@
 
 @section('content')
 
+    <x-home-return-link />
+
     <div class="mb-4">
         <h1 class="h3 fw-bold mb-3">書籍検索結果</h1>
 
