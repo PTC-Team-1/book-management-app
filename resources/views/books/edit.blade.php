@@ -275,7 +275,7 @@
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-white border-bottom py-3">
                 <div class="d-flex justify-content-between align-items-center gap-3">
-                    <h5 class="fw-bold mb-0">編集する書籍を選択</h5>
+                    <h5 class="fw-bold mb-0">編集する書籍を検索</h5>
                     <span class="badge bg-secondary" id="book-search-count">最新10件</span>
                 </div>
             </div>
