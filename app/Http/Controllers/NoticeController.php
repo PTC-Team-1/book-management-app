@@ -11,7 +11,11 @@ class NoticeController extends Controller
 {
     public function index()
     {
-        $notices = Notice::all();
+        $notices = Notice::query()
+            ->where('user_id', Auth::id())
+            ->latest()
+            ->paginate(10);
+
         return view('notices.index', [
             'notices' => $notices
         ]);
