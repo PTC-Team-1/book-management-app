@@ -290,7 +290,7 @@
                     maxlength="255"
                     autocomplete="off"
                     autofocus
-                    {{-- data-search-url="{{ route('admin.books.edit.lookup') }}" --}}
+                    data-search-url="{{ route('admin.books.edit.lookup') }}"
                 >
                 <div class="form-text mb-3">
                     最近登録された書籍を10件表示します。入力すると書籍名で絞り込めます。
@@ -301,8 +301,6 @@
                 <div
                     class="list-group"
                     id="book-search-results"
-                    data-delete-url="{{ route('admin.books.delete.search') }}"
-                    data-csrf-token="{{ csrf_token() }}"
                 >
                     @forelse ($books as $candidate)
                         <div class="list-group-item">
@@ -336,7 +334,7 @@
                     @endforelse
                 </div>
             </div>
-            <div class="p-3">
+            <div class="p-3" id="book-search-pagination">
                 {{ $books->links('pagination::bootstrap-5') }}
             </div>
         </div>
@@ -347,6 +345,7 @@
                 const results = document.getElementById('book-search-results');
                 const count = document.getElementById('book-search-count');
                 const status = document.getElementById('book-search-status');
+                const pagination = document.getElementById('book-search-pagination');
                 let debounceTimer;
                 let activeRequest;
 
@@ -370,10 +369,7 @@
                         const metadata = document.createElement('small');
                         const actions = document.createElement('div');
                         const editLink = document.createElement('a');
-                        const deleteForm = document.createElement('form');
-                        const csrfInput = document.createElement('input');
-                        const bookIdInput = document.createElement('input');
-                        const deleteButton = document.createElement('button');
+                        const deleteLink = document.createElement('a');
 
                         item.className = 'list-group-item';
                         row.className = 'd-flex justify-content-between align-items-center gap-3';
@@ -389,22 +385,12 @@
                         editLink.href = book.url;
                         editLink.className = 'btn btn-primary btn-sm';
                         editLink.textContent = '編集';
-                        deleteForm.action = results.dataset.deleteUrl;
-                        deleteForm.method = 'POST';
-                        deleteForm.className = 'm-0';
-                        csrfInput.type = 'hidden';
-                        csrfInput.name = '_token';
-                        csrfInput.value = results.dataset.csrfToken;
-                        bookIdInput.type = 'hidden';
-                        bookIdInput.name = 'id';
-                        bookIdInput.value = book.id;
-                        deleteButton.type = 'submit';
-                        deleteButton.className = 'btn btn-outline-danger btn-sm';
-                        deleteButton.textContent = '削除';
+                        deleteLink.href = book.delete_url;
+                        deleteLink.className = 'btn btn-outline-danger btn-sm';
+                        deleteLink.textContent = '削除';
 
                         details.append(title, metadata);
-                        deleteForm.append(csrfInput, bookIdInput, deleteButton);
-                        actions.append(editLink, deleteForm);
+                        actions.append(editLink, deleteLink);
                         row.append(details, actions);
                         item.appendChild(row);
                         results.appendChild(item);
@@ -418,6 +404,7 @@
                     const title = searchInput.value.trim();
                     const controller = new AbortController();
                     activeRequest = controller;
+                    pagination.hidden = title !== '';
                     status.textContent = '検索しています…';
 
                     debounceTimer = setTimeout(async () => {

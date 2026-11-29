@@ -252,6 +252,35 @@ class BookController extends Controller
         return view('books.edit', $data);
     }
 
+    /**
+     * 編集対象の書籍候補をタイトルで取得する。
+     */
+    public function lookupEditCandidates(Request $request): JsonResponse
+    {
+        $validatedData = $request->validate([
+            'title' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $title = trim($validatedData['title'] ?? '');
+
+        $books = Book::query()
+            ->when($title !== '', fn ($query) => $query->where('title', 'like', "%{$title}%"))
+            ->latest()
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get(['id', 'title', 'author', 'isbn'])
+            ->map(fn (Book $book) => [
+                'id' => $book->id,
+                'title' => $book->title,
+                'author' => $book->author,
+                'isbn' => $book->isbn,
+                'url' => route('admin.books.edit', ['id' => $book->id]),
+                'delete_url' => route('admin.books.erase', ['book' => $book->id]),
+            ]);
+
+        return response()->json($books);
+    }
+
     public function update(Request $request, Book $book, ActivityLogger $activityLogger)
     {
         $validatedData = $request->validate([
