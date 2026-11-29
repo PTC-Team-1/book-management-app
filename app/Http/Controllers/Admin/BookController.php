@@ -35,12 +35,7 @@ class BookController extends Controller
 
     public function store(Request $request, ActivityLogger $activityLogger)
     {
-        $rawIsbn = $request->input('isbn');
-        if (is_string($rawIsbn)) {
-            $request->merge([
-                'isbn' => strtoupper(preg_replace('/[\s-]+/', '', trim($rawIsbn)) ?? ''),
-            ]);
-        }
+        $request->merge(['isbn' => Book::normalizeIsbn($request->input('isbn'))]);
 
         $validatedData = $request->validate([
             'title' => ['required', 'string', 'max:100'],
@@ -55,8 +50,7 @@ class BookController extends Controller
 
         if (! empty($validatedData['isbn'])) {
             $isbnExists = Book::query()
-                ->whereNotNull('isbn')
-                ->whereRaw("UPPER(REPLACE(REPLACE(isbn, '-', ''), ' ', '')) = ?", [$validatedData['isbn']])
+                ->where('normalized_isbn', $validatedData['isbn'])
                 ->exists();
 
             if ($isbnExists) {
@@ -99,9 +93,7 @@ class BookController extends Controller
     public function lookupIsbn(Request $request, BookMetadataLookupService $bookMetadataLookupService): JsonResponse
     {
         $rawIsbn = $request->query('isbn');
-        $isbn = is_string($rawIsbn)
-            ? strtoupper(preg_replace('/[\s-]+/', '', trim($rawIsbn)) ?? '')
-            : '';
+        $isbn = Book::normalizeIsbn(is_string($rawIsbn) ? $rawIsbn : '') ?? '';
         $mode = $request->query('mode', 'create');
 
         $request->merge([
@@ -119,8 +111,7 @@ class BookController extends Controller
 
         if (($validatedData['mode'] ?? 'create') === 'return') {
             $book = Book::query()
-                ->whereNotNull('isbn')
-                ->whereRaw("UPPER(REPLACE(REPLACE(isbn, '-', ''), ' ', '')) = ?", [$validatedData['isbn']])
+                ->where('normalized_isbn', $validatedData['isbn'])
                 ->first();
 
             if (!$book) {
@@ -142,8 +133,7 @@ class BookController extends Controller
         }
 
         $isbnExists = Book::query()
-            ->whereNotNull('isbn')
-            ->whereRaw("UPPER(REPLACE(REPLACE(isbn, '-', ''), ' ', '')) = ?", [$validatedData['isbn']])
+            ->where('normalized_isbn', $validatedData['isbn'])
             ->exists();
 
         if ($isbnExists) {
@@ -199,7 +189,7 @@ class BookController extends Controller
         if (is_array($books)) {
             foreach ($books as $index => $book) {
                 if (is_array($book) && is_string($book['isbn'] ?? null)) {
-                    $books[$index]['isbn'] = strtoupper(preg_replace('/[\s-]+/', '', trim($book['isbn'])) ?? '');
+                    $books[$index]['isbn'] = Book::normalizeIsbn($book['isbn']) ?? '';
                 }
             }
 
@@ -226,8 +216,7 @@ class BookController extends Controller
 
         foreach ($validatedData['books'] as $index => $bookData) {
             $existingBook = Book::query()
-                ->whereNotNull('isbn')
-                ->whereRaw("UPPER(REPLACE(REPLACE(isbn, '-', ''), ' ', '')) = ?", [$bookData['isbn']])
+                ->where('normalized_isbn', $bookData['isbn'])
                 ->exists();
 
             if ($existingBook) {
@@ -349,6 +338,8 @@ class BookController extends Controller
 
     public function update(Request $request, Book $book, ActivityLogger $activityLogger)
     {
+        $request->merge(['isbn' => Book::normalizeIsbn($request->input('isbn'))]);
+
         $validatedData = $request->validate([
             'title' => ['required', 'string', 'max:100'],
             'author' => ['nullable', 'string'],
@@ -359,6 +350,19 @@ class BookController extends Controller
             'cover_image' => ['nullable', 'image', 'max:2048'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
         ]);
+
+        if (! empty($validatedData['isbn'])) {
+            $isbnExists = Book::query()
+                ->where('normalized_isbn', $validatedData['isbn'])
+                ->whereKeyNot($book->id)
+                ->exists();
+
+            if ($isbnExists) {
+                return back()
+                    ->withErrors(['isbn' => 'このISBNはすでに登録されています。'])
+                    ->withInput();
+            }
+        }
 
         $cover_image_path = $book->cover_image_path;
         if ($request->hasFile('cover_image')) {

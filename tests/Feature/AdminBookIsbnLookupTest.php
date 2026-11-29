@@ -87,6 +87,28 @@ class AdminBookIsbnLookupTest extends TestCase
             ->assertSessionHasErrors(['isbn' => 'このISBNはすでに登録されています。']);
     }
 
+    public function test_an_existing_isbn_cannot_be_assigned_during_book_editing(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $existingBook = $this->createBook('9781234567890', Book::STATUS_AVAILABLE);
+        $book = $this->createBook('9780987654321', Book::STATUS_AVAILABLE);
+
+        $response = $this->actingAs($admin)->post(route('admin.books.update', $book), [
+            'title' => $book->title,
+            'isbn' => '978-1234567890',
+            'category_id' => $book->category_id,
+        ]);
+
+        $response
+            ->assertRedirect()
+            ->assertSessionHasErrors(['isbn' => 'このISBNはすでに登録されています。']);
+        $this->assertDatabaseHas('books', [
+            'id' => $book->id,
+            'normalized_isbn' => '9780987654321',
+        ]);
+        $this->assertDatabaseHas('books', ['id' => $existingBook->id]);
+    }
+
     private function createBook(string $isbn, string $status): Book
     {
         $category = Category::query()->firstOrCreate(['name' => '技術書']);

@@ -96,6 +96,7 @@ class BookSeeder extends Seeder
             $categoryId = $categoryIds[$categoryName] ?? $categoryIds['小説'];
 
             unset($book['status_code'], $book['category_name']);
+            $book['normalized_isbn'] = strtoupper(preg_replace('/[\s-]+/', '', $book['isbn']) ?? '');
 
             DB::table('books')->updateOrInsert(
                 ['title' => $book['title']],

@@ -9,16 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 
-#[Fillable('title', 'author', 'publisher', 'publised_data', 'isbn', 'description', 'cover_image_path', 'status', 'category_id')]
+#[Fillable('title', 'author', 'publisher', 'published_date', 'isbn', 'normalized_isbn', 'description', 'cover_image_path', 'status', 'category_id')]
 class Book extends Model
 {
     public const STATUS_AVAILABLE = 'available';
     public const STATUS_RENTED = 'rented';
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
 
     public function comments(): HasMany
     {
@@ -38,6 +33,24 @@ class Book extends Model
     public function isAvailable(): bool
     {
         return $this->status === self::STATUS_AVAILABLE;
+    }
+
+    public static function normalizeIsbn(?string $isbn): ?string
+    {
+        if ($isbn === null) {
+            return null;
+        }
+
+        $normalizedIsbn = strtoupper(preg_replace('/[\s-]+/', '', trim($isbn)) ?? '');
+
+        return $normalizedIsbn === '' ? null : $normalizedIsbn;
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Book $book): void {
+            $book->normalized_isbn = self::normalizeIsbn($book->isbn);
+        });
     }
 
     public function canRequestBook(): bool

@@ -23,7 +23,7 @@ class BookRentalController extends Controller
             $request->merge([
                 'isbns' => array_map(
                     static fn($isbn) => is_string($isbn)
-                        ? strtoupper(preg_replace('/[\s-]+/', '', trim($isbn)) ?? '')
+                        ? Book::normalizeIsbn($isbn) ?? ''
                         : $isbn,
                     $isbns
                 ),
@@ -44,13 +44,9 @@ class BookRentalController extends Controller
 
         // DB内のISBN（ハイフン・空白除去）と照合するために全対象ISBNの書籍を取得
         $booksByIsbn = Book::query()
-            ->whereNotNull('isbn')
-            ->whereRaw(
-                "UPPER(REPLACE(REPLACE(isbn, '-', ''), ' ', '')) IN (" . implode(',', array_fill(0, count($validatedData['isbns']), '?')) . ')',
-                $validatedData['isbns']
-            )
+            ->whereIn('normalized_isbn', $validatedData['isbns'])
             ->get()
-            ->keyBy(static fn(Book $book) => strtoupper(preg_replace('/[\s-]+/', '', (string) $book->isbn) ?? ''));
+            ->keyBy('normalized_isbn');
 
         $targetBooks = [];
 
