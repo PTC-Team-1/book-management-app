@@ -11,12 +11,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public const ROLE_ADMIN = 'admin';
+    public const ROLE_GENERAL = 'general';
 
     /**
      * Get the attributes that should be cast.
@@ -43,11 +46,16 @@ class User extends Authenticatable
 
     public function bookRentalRequests(): HasMany
     {
-        return $this->hasMany(RentalRequest::class);
+        return $this->hasMany(BookRentalRequest::class);
     }
 
     public function bookRequests(): HasMany
     {
         return $this->hasMany(BookRequest::class);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
     }
 }

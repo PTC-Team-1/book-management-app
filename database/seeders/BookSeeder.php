@@ -10,12 +10,6 @@ class BookSeeder extends Seeder
 {
     public function run(): void
     {
-        $statusIds = DB::table('rental_statuses')->pluck('id', 'code');
-
-        if (!isset($statusIds['available'])) {
-            throw new RuntimeException('rental_statuses に code="available" のレコードが見つかりません。先に RentalStatusSeeder を実行してください。');
-        }
-
         $categoryIds = DB::table('categories')->pluck('id', 'name');
 
         if (!isset($categoryIds['小説'])) {
@@ -31,7 +25,6 @@ class BookSeeder extends Seeder
                 'published_date' => '1905-10-06',
                 'description' => '猫の視点から人間社会を描いた夏目漱石の代表作。',
                 'cover_image_path' => null,
-                'status_code' => 'available',
                 'category_name' => '小説',
             ],
             [
@@ -42,7 +35,6 @@ class BookSeeder extends Seeder
                 'published_date' => '1914-09-20',
                 'description' => '人間の孤独や罪悪感を描いた小説。',
                 'cover_image_path' => null,
-                'status_code' => 'available',
                 'category_name' => '小説',
             ],
             [
@@ -53,7 +45,6 @@ class BookSeeder extends Seeder
                 'published_date' => '1948-07-25',
                 'description' => '主人公の人生を通して人間の内面を描いた作品。',
                 'cover_image_path' => null,
-                'status_code' => 'available',
                 'category_name' => '小説',
             ],
             [
@@ -64,7 +55,7 @@ class BookSeeder extends Seeder
                 'published_date' => '1940-05-01',
                 'description' => '友情と信頼をテーマにした短編小説。',
                 'cover_image_path' => null,
-                'status_code' => 'available',
+                'status' => 'available',
                 'category_name' => '小説',
             ],
             [
@@ -75,26 +66,41 @@ class BookSeeder extends Seeder
                 'published_date' => '1915-11-01',
                 'description' => '極限状態に置かれた人間の心理を描いた短編小説。',
                 'cover_image_path' => null,
-                'status_code' => 'available',
                 'category_name' => '小説',
             ],
         ];
 
+        $categoryNames = array_keys($categoryIds->all());
+
+        for ($number = 6; $number <= 100; $number++) {
+            $books[] = [
+                'title' => sprintf('サンプル書籍 %03d', $number),
+                'author' => sprintf('著者 %02d', (($number - 1) % 20) + 1),
+                'publisher' => sprintf('出版社 %02d', (($number - 1) % 10) + 1),
+                'isbn' => sprintf('978400%07d', $number),
+                'published_date' => sprintf(
+                    '2020-%02d-%02d',
+                    (($number - 1) % 12) + 1,
+                    (($number - 1) % 28) + 1,
+                ),
+                'description' => sprintf('無限スクロール表示の確認用に登録するサンプル書籍 %03d。', $number),
+                'cover_image_path' => null,
+                'category_name' => $categoryNames[($number - 1) % count($categoryNames)],
+            ];
+        }
+
         $now = now();
 
         foreach ($books as $book) {
-            $statusCode = $book['status_code'] ?? 'available';
-            $rentalStatusId = $statusIds[$statusCode] ?? $statusIds['available'];
-
             $categoryName = $book['category_name'] ?? '小説';
             $categoryId = $categoryIds[$categoryName] ?? $categoryIds['小説'];
 
             unset($book['status_code'], $book['category_name']);
+            $book['normalized_isbn'] = strtoupper(preg_replace('/[\s-]+/', '', $book['isbn']) ?? '');
 
             DB::table('books')->updateOrInsert(
                 ['title' => $book['title']],
                 array_merge($book, [
-                    'rental_status_id' => $rentalStatusId,
                     'category_id' => $categoryId,
                     'updated_at' => $now,
                     'created_at' => $now,

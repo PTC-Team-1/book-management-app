@@ -55,26 +55,30 @@
                 <div class="col-12 col-md-8">
 
                     <h4 class="fw-bold mb-4">
-                        {{ $book['title'] }}
+                        {{ $book->title }}
                     </h4>
 
                     <table class="table table-bordered align-middle mb-0">
                         <tbody>
                             <tr>
                                 <th class="table-light">著者</th>
-                                <td>{{ $book['author'] ?? '未登録' }}</td>
+                                <td>{{ $book->author ?? '未登録' }}</td>
                             </tr>
                             <tr>
                                 <th class="table-light">出版社</th>
-                                <td>{{ $book['publisher'] ?? '未登録' }}</td>
+                                <td>{{ $book->publisher ?? '未登録' }}</td>
+                            </tr>
+                            <tr>
+                                <th class="table-light">カテゴリ</th>
+                                <td>{{ $book->category?->name ?? '未登録' }}</td>
                             </tr>
                             <tr>
                                 <th class="table-light">ISBN</th>
-                                <td>{{ $book['isbn'] ?? '未登録' }}</td>
+                                <td>{{ $book->isbn ?? '未登録' }}</td>
                             </tr>
                             <tr>
                                 <th class="table-light">出版日</th>
-                                <td>{{ $book['published_date'] ?? '未登録' }}</td>
+                                <td>{{ $book->published_date ?? '未登録' }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -87,7 +91,7 @@
                 <h6 class="fw-bold mb-3">書籍説明</h6>
                 <div class="bg-light rounded p-3">
                     <p class="mb-0 text-break">
-                        {{ $book['description'] ?? '説明は登録されていません。' }}
+                        {{ $book->description ?? '説明は登録されていません。' }}
                     </p>
                 </div>
             </div>

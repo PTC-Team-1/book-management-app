@@ -41,16 +41,16 @@
 
         </div>
 
-        @if (Auth::check() && Auth::user()->role === 'admin')
+        @if (Auth::user()->isAdmin())
             <div class="card-footer bg-white border-top p-3 p-md-4">
                 <div class="d-flex justify-content-end">
                     <div class="d-flex align-items-center gap-2">
-                        <a href="{{ route('admin.notices.edit', ['notice' => $notice->id]) }}"
+                        <a href="{{ route('admin.notices.edit', ['notice' => $notice]) }}"
                            class="btn btn-outline-primary btn-sm">
                             編集
                         </a>
 
-                        <form action="{{ route('admin.notices.delete', ['notice' => $notice->id]) }}"
+                        <form action="{{ route('admin.notices.delete', ['notice' => $notice]) }}"
                               method="POST"
                               class="d-inline m-0">
                             @csrf

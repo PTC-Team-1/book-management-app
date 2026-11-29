@@ -2,10 +2,11 @@
 
 namespace App\Services;
 
+use App\Contracts\BookMetadataProvider;
 use Illuminate\Support\Facades\Http;
 
 // 2026年11月25日追加: OpenBD APIの応答から書誌情報を取り出す。
-class OpenBdLookupService
+class OpenBdLookupService implements BookMetadataProvider
 {
     /**
      * @return array{title: string, author: string, publisher: string, published_date: string, description: string, thumbnail: string}|null

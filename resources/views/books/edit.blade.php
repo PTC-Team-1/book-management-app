@@ -26,11 +26,8 @@
 
             <div class="card-body p-4">
 
-                <form action="{{ route('admin.books.update') }}" method="POST" enctype="multipart/form-data">
+                <form action="{{ route('admin.books.update', ['book' => $book]) }}" method="POST" enctype="multipart/form-data">
                     @csrf
-
-                    <input type="hidden" name="id" value="{{ $book->id }}">
-
                     <div class="row g-4">
 
                         <!-- 書籍名 -->
@@ -132,9 +129,9 @@
                         <!-- カテゴリ -->
                         <div class="col-12 col-md-6">
                             <label for="category_id" class="form-label fw-semibold">
-                                カテゴリ
+                                カテゴリ <span class="required-mark" aria-hidden="true">*</span><span class="visually-hidden">必須</span>
                             </label>
-                            <select class="form-select" id="category_id" name="category_id">
+                            <select class="form-select" id="category_id" name="category_id" required>
                                 <option value="">カテゴリを選択してください</option>
                                 @foreach ($categories as $category)
                                     <option
@@ -195,6 +192,15 @@
                                 accept="image/jpeg,image/png,image/webp"
                             >
 
+                            <div id="selected-cover-image-preview" class="mt-3" hidden>
+                                <p class="form-label fw-semibold mb-2">選択した画像</p>
+                                <img
+                                    id="selected-cover-image"
+                                    class="book-edit-thumbnail img-thumbnail"
+                                    alt="選択した書籍画像のプレビュー"
+                                >
+                            </div>
+
                             <div class="form-text">
                                 JPEG、PNG、WebP形式の画像をアップロードできます。
                                 未選択の場合は現在の画像を維持します。
@@ -212,15 +218,12 @@
                     <!-- ボタン -->
                     <div class="d-flex justify-content-between gap-2 mt-4 pt-3 border-top">
 
-                        <button
-                            type="submit"
+                        <a
+                            href="{{ route('admin.books.erase', ['book' => $book]) }}"
                             class="btn btn-outline-danger"
-                            formaction="/admin/books/erase"
-                            formmethod="POST"
-                            formnovalidate
                         >
                             書籍の削除確認へ
-                        </button>
+                        </a>
 
                         <div class="d-flex gap-2">
                             <a href="{{ route('admin.books.edit') }}"
@@ -239,12 +242,40 @@
             </div>
         </div>
 
+        <script>
+            (() => {
+                const input = document.getElementById('cover_image');
+                const preview = document.getElementById('selected-cover-image-preview');
+                const image = document.getElementById('selected-cover-image');
+                let objectUrl;
+
+                input.addEventListener('change', () => {
+                    const [file] = input.files;
+
+                    if (objectUrl) {
+                        URL.revokeObjectURL(objectUrl);
+                        objectUrl = undefined;
+                    }
+
+                    if (!file) {
+                        image.removeAttribute('src');
+                        preview.hidden = true;
+                        return;
+                    }
+
+                    objectUrl = URL.createObjectURL(file);
+                    image.src = objectUrl;
+                    preview.hidden = false;
+                });
+            })();
+        </script>
+
     @else
 
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-white border-bottom py-3">
                 <div class="d-flex justify-content-between align-items-center gap-3">
-                    <h5 class="fw-bold mb-0">編集する書籍を選択</h5>
+                    <h5 class="fw-bold mb-0">編集する書籍を検索</h5>
                     <span class="badge bg-secondary" id="book-search-count">最新10件</span>
                 </div>
             </div>
@@ -259,7 +290,7 @@
                     maxlength="255"
                     autocomplete="off"
                     autofocus
-                    {{-- data-search-url="{{ route('admin.books.edit.lookup') }}" --}}
+                    data-search-url="{{ route('admin.books.edit.lookup') }}"
                 >
                 <div class="form-text mb-3">
                     最近登録された書籍を10件表示します。入力すると書籍名で絞り込めます。
@@ -270,8 +301,6 @@
                 <div
                     class="list-group"
                     id="book-search-results"
-                    data-delete-url="{{ route('admin.books.delete.search') }}"
-                    data-csrf-token="{{ csrf_token() }}"
                 >
                     @forelse ($books as $candidate)
                         <div class="list-group-item">
@@ -292,13 +321,9 @@
                                     >
                                         編集
                                     </a>
-                                    <form action="{{ route('admin.books.delete.search') }}" method="POST" class="m-0">
-                                        @csrf
-                                        <input type="hidden" name="id" value="{{ $candidate->id }}">
-                                        <button type="submit" class="btn btn-outline-danger btn-sm">
-                                            削除
-                                        </button>
-                                    </form>
+                                    <a href="{{ route('admin.books.erase', ['book' => $candidate->id])  }}" class="btn btn-outline-danger btn-sm">
+                                        削除
+                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -309,6 +334,9 @@
                     @endforelse
                 </div>
             </div>
+            <div class="p-3" id="book-search-pagination">
+                {{ $books->links('pagination::bootstrap-5') }}
+            </div>
         </div>
 
         <script>
@@ -317,6 +345,7 @@
                 const results = document.getElementById('book-search-results');
                 const count = document.getElementById('book-search-count');
                 const status = document.getElementById('book-search-status');
+                const pagination = document.getElementById('book-search-pagination');
                 let debounceTimer;
                 let activeRequest;
 
@@ -340,10 +369,7 @@
                         const metadata = document.createElement('small');
                         const actions = document.createElement('div');
                         const editLink = document.createElement('a');
-                        const deleteForm = document.createElement('form');
-                        const csrfInput = document.createElement('input');
-                        const bookIdInput = document.createElement('input');
-                        const deleteButton = document.createElement('button');
+                        const deleteLink = document.createElement('a');
 
                         item.className = 'list-group-item';
                         row.className = 'd-flex justify-content-between align-items-center gap-3';
@@ -359,22 +385,12 @@
                         editLink.href = book.url;
                         editLink.className = 'btn btn-primary btn-sm';
                         editLink.textContent = '編集';
-                        deleteForm.action = results.dataset.deleteUrl;
-                        deleteForm.method = 'POST';
-                        deleteForm.className = 'm-0';
-                        csrfInput.type = 'hidden';
-                        csrfInput.name = '_token';
-                        csrfInput.value = results.dataset.csrfToken;
-                        bookIdInput.type = 'hidden';
-                        bookIdInput.name = 'id';
-                        bookIdInput.value = book.id;
-                        deleteButton.type = 'submit';
-                        deleteButton.className = 'btn btn-outline-danger btn-sm';
-                        deleteButton.textContent = '削除';
+                        deleteLink.href = book.delete_url;
+                        deleteLink.className = 'btn btn-outline-danger btn-sm';
+                        deleteLink.textContent = '削除';
 
                         details.append(title, metadata);
-                        deleteForm.append(csrfInput, bookIdInput, deleteButton);
-                        actions.append(editLink, deleteForm);
+                        actions.append(editLink, deleteLink);
                         row.append(details, actions);
                         item.appendChild(row);
                         results.appendChild(item);
@@ -388,6 +404,7 @@
                     const title = searchInput.value.trim();
                     const controller = new AbortController();
                     activeRequest = controller;
+                    pagination.hidden = title !== '';
                     status.textContent = '検索しています…';
 
                     debounceTimer = setTimeout(async () => {

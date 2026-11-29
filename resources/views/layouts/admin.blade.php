@@ -28,7 +28,7 @@
         <div class="container py-2">
             <div class="header-main-row d-flex justify-content-between align-items-center py-3">
 
-                <a href="/admin/books/create"
+                <a href="{{ route('admin.books.create') }}"
                    class="navbar-brand d-flex align-items-center gap-1 text-white mb-0">
                     <img src="/images/syrms-emblem-hex.png"
                          alt=""
@@ -57,7 +57,7 @@
                     </a>
 
                     <!-- ログアウト -->
-                    <form action="/logout" method="POST" class="header-logout-form">
+                    <form action="{{ route('logout') }}" method="POST" class="header-logout-form">
                         @csrf
                         <button type="submit"
                                 class="btn btn-outline-light btn-sm header-action header-logout-action">
@@ -75,23 +75,28 @@
             <div class="container py-2">
                 <nav class="admin-navigation nav nav-pills gap-2">
 
-                    <a href="/admin/books/create"
+                    <a href="{{ route('admin.books.create') }}"
                        @class(['nav-link', 'active' => request()->routeIs('admin.books.create')])>
                         書籍登録
                     </a>
 
-                    <a href="/admin/books/edit"
+                    <a href="{{ route('admin.books.edit') }}"
                        @class(['nav-link', 'active' => request()->routeIs('admin.books.edit*', 'admin.books.update', 'admin.books.delete.*', 'admin.books.destroy')])>
                         書籍編集
                     </a>
 
-                    <a href="{{ route('admin.books.rentals.request.create') }}"
-                       @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.request.create')])>
+                    <a href="{{ route('admin.books.rentals.request.index') }}"
+                       @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.request.index')])>
                         書籍貸出申請
                     </a>
 
-                    <a href="{{ route('admin.books.rentals.return.create') }}"
-                       @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.return.create')])>
+                    <a href="{{ route('admin.books.rentals.lend.index') }}"
+                       @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.lend.index')])>
+                        書籍貸出
+                    </a>
+
+                    <a href="{{ route('admin.books.rentals.return.index') }}"
+                       @class(['nav-link', 'active' => request()->routeIs('admin.books.rentals.return.index')])>
                         書籍返却
                     </a>
                     
@@ -100,12 +105,12 @@
                         書籍リクエスト管理
                     </a>
 
-                    <a href="/admin/users/create"
+                    <a href="{{ route('admin.users.create') }}"
                        @class(['nav-link', 'active' => request()->routeIs('admin.users.create', 'admin.users.store')])>
                         社員データ登録
                     </a>
 
-                    <a href="/admin/users/edit"
+                    <a href="{{ route('admin.users.edit') }}"
                        @class(['nav-link', 'active' => request()->routeIs('admin.users.edit*', 'admin.users.update', 'admin.users.delete.*', 'admin.users.destroy')])>
                         社員データ編集
                     </a>

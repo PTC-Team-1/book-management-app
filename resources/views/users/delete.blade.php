@@ -32,7 +32,7 @@
                             社員名
                         </div>
                         <div class="fw-semibold">
-                            {{ $user['name'] }}
+                            {{ $user->name }}
                         </div>
                     </div>
                 </div>
@@ -43,7 +43,7 @@
                             メールアドレス
                         </div>
                         <div class="fw-semibold text-break">
-                            {{ $user['email'] }}
+                            {{ $user->email }}
                         </div>
                     </div>
                 </div>
@@ -54,7 +54,7 @@
                             権限
                         </div>
                         <div class="fw-semibold">
-                            {{ $user['role'] }}
+                            {{ $user->role }}
                         </div>
                     </div>
                 </div>

@@ -181,9 +181,9 @@
                     <!-- カテゴリ -->
                     <div class="col-12 col-md-6">
                         <label for="category_id" class="form-label fw-semibold">
-                            カテゴリ
+                            カテゴリ <span class="required-mark" aria-hidden="true">*</span><span class="visually-hidden">必須</span>
                         </label>
-                        <select class="form-select" id="category_id" name="category_id">
+                        <select class="form-select" id="category_id" name="category_id" required>
                             <option value="">カテゴリを選択してください</option>
                             @foreach($categories as $category)
                                 <option
@@ -194,6 +194,11 @@
                                 </option>
                             @endforeach
                         </select>
+                        @error('category_id')
+                            <div class="text-danger small mt-1">
+                                {{ $message }}
+                            </div>
+                        @enderror
                     </div>
 
                     <!-- 書籍画像 -->

@@ -14,7 +14,7 @@
         </div>
 
         <span class="badge bg-secondary fs-6">
-            {{ $rentalRequests->count() }} 件
+            {{ $bookRentalRequests->count() }} 件
         </span>
     </div>
 
@@ -35,7 +35,7 @@
     <div class="card border-0 shadow-sm">
         <div class="card-body p-4">
 
-            @if ($rentalRequests->isNotEmpty())
+            @if ($bookRentalRequests->isNotEmpty())
                 <div class="table-responsive">
                     <table class="table table-bordered align-middle mb-0 rental-request-table">
                         <thead class="table-light">
@@ -48,57 +48,58 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($rentalRequests as $rentalRequest)
+                            @foreach ($bookRentalRequests as $bookRentalRequest)
                                 <tr>
                                     <td>
                                         <div class="fw-semibold">
-                                            <a href="{{ route('books.detail', ['book' => $rentalRequest->book->id]) }}">
-                                                {{ optional($rentalRequest->book)->title }}
+                                            <a href="{{ route('books.detail', ['book' => $bookRentalRequest->book]) }}">
+                                                {{ $bookRentalRequest->book->title }}
                                             </a>
                                         </div>
-                                        @if ($rentalRequest->book?->author)
+                                        @if ($bookRentalRequest->book?->author)
                                             <small class="text-secondary">
-                                                {{ $rentalRequest->book->author }}
+                                                {{ $bookRentalRequest->book->author }}
                                             </small>
                                         @endif
                                     </td>
 
                                     <td>
-                                        {{ $rentalRequest->user->name}}
+                                        {{ $bookRentalRequest->user->name}}
                                     </td>
 
                                     <td>
                                         <span class="badge bg-success">
-                                            {{ $rentalRequest->book->rentalStatus->name }}
+                                            {{ $bookRentalRequest->book->label() }}
                                         </span>
                                     </td>
 
                                     <td>
-                                        {{ $rentalRequest->created_at->format('Y/m/d H:i') }}
+                                        {{ $bookRentalRequest->created_at->format('Y/m/d H:i') }}
                                     </td>
 
                                     <td class="col-actions">
                                         <div class="d-flex align-items-center justify-content-center gap-2">
-                                            <form action="{{ route('admin.books.rentals.approve') }}" method="post" class="d-inline">
+                                            <form action="{{ route('admin.books.rentals.request.approve', ['bookRentalRequest' => $bookRentalRequest->id]) }}" method="post" class="d-inline">
                                                 @csrf
-                                                <input type="hidden" name="rental_request_id" value="{{ $rentalRequest->id }}">
                                                 <button type="submit" class="btn btn-success btn-sm">
                                                     許可
                                                 </button>
                                             </form>
-                                            <button type="button"
-                                                    class="btn btn-danger btn-sm"
-                                                    aria-label="却下（未実装）"
-                                                    title="却下機能は未実装です"
-                                                    disabled>
-                                                却下
-                                            </button>
+                                            <form action="{{ route('admin.books.rentals.request.reject', ['bookRentalRequest' => $bookRentalRequest->id]) }}" method="post" class="d-inline">
+                                                @csrf
+                                                <button type="submit" class="btn btn-danger btn-sm">
+                                                    却下
+                                                </button>
+                                            </form>
                                         </div>
                                     </td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
+                </div>
+                <div class="p-3">
+                    {{ $bookRentalRequests->links('pagination::bootstrap-5') }}
                 </div>
             @else
                 <div class="text-center py-5">

@@ -39,5 +39,24 @@ return [
         'proxy' => env('OPENBD_PROXY'),
         'timeout' => (int) env('OPENBD_TIMEOUT', 15),
     ],
+    'google_books' => [
+        'base_url' => env('GOOGLE_BOOKS_BASE_URL', 'https://www.googleapis.com/books/v1/volumes'),
+        'api_key' => env('GOOGLE_BOOKS_API_KEY'),
+        'timeout' => (int) env('GOOGLE_BOOKS_TIMEOUT', 15),
+    ],
+    'book_metadata' => [
+        'provider' => env('BOOK_METADATA_PROVIDER', 'google_books'),
+        'providers' => [
+            'google_books' => App\Services\GoogleBooksLookupService::class,
+            'openbd' => App\Services\OpenBdLookupService::class,
+        ],
+    ],
+    'book_cover' => [
+        'timeout' => (int) env('BOOK_COVER_TIMEOUT', 15),
+        'allowed_hosts' => array_filter(array_map(
+            'trim',
+            explode(',', env('BOOK_COVER_ALLOWED_HOSTS', 'books.google.com,books.googleusercontent.com,cover.openbd.jp')),
+        )),
+    ],
 
 ];

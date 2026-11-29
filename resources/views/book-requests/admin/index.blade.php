@@ -75,7 +75,6 @@
                                         <form action="{{ route('admin.book-requests.update', $bookRequest) }}"
                                             method="POST" class="book-request-admin-actions">
                                             @csrf
-                                            @method('PATCH')
                                             <label class="visually-hidden" for="status-{{ $bookRequest->id }}">
                                                 {{ $bookRequest->title }}の対応状況
                                             </label>

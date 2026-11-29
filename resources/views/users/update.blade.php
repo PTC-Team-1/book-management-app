@@ -25,21 +25,21 @@
                 <div class="col-12 col-md-6">
                     <div class="border rounded p-3 h-100">
                         <div class="text-secondary small mb-2">社員名</div>
-                        <div class="fw-semibold">{{ $user['name'] }}</div>
+                        <div class="fw-semibold">{{ $user->name }}</div>
                     </div>
                 </div>
 
                 <div class="col-12 col-md-6">
                     <div class="border rounded p-3 h-100">
                         <div class="text-secondary small mb-2">メールアドレス</div>
-                        <div class="fw-semibold text-break">{{ $user['email'] }}</div>
+                        <div class="fw-semibold text-break">{{ $user->email }}</div>
                     </div>
                 </div>
 
                 <div class="col-12">
                     <div class="border rounded p-3">
                         <div class="text-secondary small mb-2">権限</div>
-                        <div class="fw-semibold">{{ $user['role'] }}</div>
+                        <div class="fw-semibold">{{ $user->role }}</div>
                     </div>
                 </div>
 

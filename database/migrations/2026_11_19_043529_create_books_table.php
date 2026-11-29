@@ -17,10 +17,11 @@ return new class extends Migration
             $table->string('author')->nullable();
             $table->string('publisher')->nullable();
             $table->string('isbn', 20)->nullable();
+            $table->string('normalized_isbn', 13)->nullable()->unique();
             $table->date('published_date')->nullable();
             $table->text('description')->nullable();
             $table->string('cover_image_path')->nullable();
-            $table->foreignId('rental_status_id')->constrained('rental_statuses');
+            $table->string('status', 20)->default('available');
             $table->foreignId('category_id')->constrained('categories')->restrictOnDelete();
             $table->timestamps();
         });

@@ -89,7 +89,7 @@
                     キャンセル
                 </a>
 
-                <form action="{{ route('books.comments.destroy') }}" method="POST">
+                <form action="{{ route('books.comments.destroy', ['comment' => $comment]) }}" method="POST">
                     @csrf
 
                     <input

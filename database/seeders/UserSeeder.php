@@ -31,6 +31,15 @@ class UserSeeder extends Seeder
             ],
         ];
 
+        for ($number = 3; $number <= 29; $number++) {
+            $users[] = [
+                'name' => sprintf('社員 %02d', $number),
+                'email' => sprintf('employee%02d@example.com', $number),
+                'password' => Hash::make('password'),
+                'role' => 'general',
+            ];
+        }
+
         foreach ($users as $user) {
             DB::table('users')->updateOrInsert(
                 ['email' => $user['email']],

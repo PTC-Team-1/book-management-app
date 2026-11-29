@@ -7,19 +7,20 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-// 2026年11月26日追記: お知らせの管理操作と社員向け詳細表示を担当。
 class AnnouncementController extends Controller
 {
     public function index(): View
     {
-        return view('announcements.index', [
-            'announcements' => Announcement::query()
-                ->latest()
-                ->paginate(20),
-        ]);
+        $announcements = Announcement::query()
+            ->latest()
+            ->paginate(10);
+        $data = [
+            'announcements' => $announcements
+        ];
+
+        return view('announcements.index', $data);
     }
 
-    // 2026年11月25日変更: 一般ページからお知らせ本文を読める詳細画面を追加。
     public function show(Announcement $announcement): View
     {
         return view('announcements.show', [
@@ -39,6 +40,27 @@ class AnnouncementController extends Controller
         return redirect()
             ->route('admin.announcements.index')
             ->with('status', 'お知らせを公開しました。');
+    }
+
+    public function edit(Announcement $announcement): View
+    {
+        return view('announcements.edit', [
+            'announcement' => $announcement,
+        ]);
+    }
+
+    public function update(Request $request, Announcement $announcement): RedirectResponse
+    {
+        $validatedData = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'body' => ['required', 'string', 'max:5000'],
+        ]);
+
+        $announcement->update($validatedData);
+
+        return redirect()
+            ->route('admin.announcements.index')
+            ->with('status', 'お知らせを更新しました。');
     }
 
     public function destroy(Announcement $announcement): RedirectResponse

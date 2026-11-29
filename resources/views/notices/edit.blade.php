@@ -28,7 +28,7 @@
                 </div>
             @endif
 
-            <form action="{{ route('admin.notices.update', ['notice' => $notice->id]) }}" method="POST">
+            <form action="{{ route('admin.notices.update', ['notice' => $notice]) }}" method="POST">
                 @csrf
 
                 <div class="mb-4">
@@ -38,7 +38,9 @@
                         id="title"
                         name="title"
                         value="{{ old('title', $notice->title) }}"
+                        maxlength="255"
                         class="form-control @error('title') is-invalid @enderror"
+                        required
                     >
                     @error('title')
                         <div class="invalid-feedback">{{ $message }}</div>
@@ -51,6 +53,8 @@
                         id="body"
                         name="body"
                         rows="8"
+                        maxlength="5000"
+                        required
                         class="form-control @error('body') is-invalid @enderror"
                     >{{ old('body', $notice->body) }}</textarea>
                     @error('body')
@@ -59,7 +63,7 @@
                 </div>
 
                 <div class="d-flex flex-column-reverse flex-sm-row justify-content-between align-items-sm-center gap-3 pt-3 border-top">
-                    <a href="{{ route('notices.detail', ['notice' => $notice->id]) }}" 
+                    <a href="{{ route('notices.detail', ['notice' => $notice]) }}" 
                         class="btn btn-outline-secondary btn-sm">
                         キャンセル
                     </a>

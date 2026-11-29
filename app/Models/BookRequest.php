@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['title', 'author', 'isbn', 'reason'])]
+#[Fillable(['title', 'author', 'isbn', 'reason', 'status', 'admin_note'])]
 class BookRequest extends Model
 {
     public const STATUS_PENDING = 'pending';

@@ -214,7 +214,7 @@
 
                         try {
                             const response = await fetch(
-                                `${lookupUrl}?isbn=${encodeURIComponent(target.isbn)}`,
+                                `${lookupUrl}?isbn=${encodeURIComponent(target.isbn)}&mode=return`,
                                 { headers: { Accept: 'application/json' } }
                             );
                             const result = await response.json();
@@ -227,10 +227,14 @@
                             target.status = 'ready';
                             target.error = '';
                         } catch (error) {
-                            target.status = 'failed';
                             target.error = error instanceof Error
                                 ? error.message
                                 : '貸出中の書籍を確認できませんでした。';
+                            const targetIndex = queue.indexOf(target);
+                            if (targetIndex !== -1) {
+                                queue.splice(targetIndex, 1);
+                            }
+                            setScanStatus(target.error, true);
                         }
 
                         renderQueue();

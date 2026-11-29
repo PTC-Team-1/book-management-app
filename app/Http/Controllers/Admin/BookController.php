@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Constants\Category as ConstantsCategory;
-use App\Constants\RentalStatus;
 use App\Http\Controllers\Controller;
+use App\Exceptions\BookMetadataProviderConfigurationException;
+use App\Exceptions\CoverImageDownloadException;
 use App\Models\ActivityLog;
 use App\Models\Book;
+use App\Models\BookRentalRequest;
 use App\Models\Category;
 use App\Services\ActivityLogger;
-use App\Services\OpenBdLookupService;
+use App\Services\BookMetadataLookupService;
+use App\Services\CoverImageStorageService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
@@ -34,34 +36,46 @@ class BookController extends Controller
 
     public function store(Request $request, ActivityLogger $activityLogger)
     {
+        $request->merge(['isbn' => Book::normalizeIsbn($request->input('isbn'))]);
+
         $validatedData = $request->validate([
-            'title' => 'required | string | min:1 | max:100',
-            'author' => 'nullable | string',
-            'publisher' => 'nullable | string',
-            'published_date' => 'nullable | date',
-            'isbn' => 'nullable | string',
-            'description' => 'nullable | string',
-            'cover_image' => 'nullable | image | max:2048',
-            'category_id' => 'nullable | integer',
+            'title' => ['required', 'string', 'max:100'],
+            'author' => ['nullable', 'string'],
+            'publisher' => ['nullable', 'string'],
+            'published_date' => ['nullable', 'date'],
+            'isbn' => ['nullable', 'string'],
+            'description' => ['nullable', 'string'],
+            'cover_image' => ['nullable', 'image', 'max:2048'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
         ]);
 
-        $book = new Book();
-        $book->title = $validatedData['title'];
-        $book->author = $validatedData['author'];
-        $book->publisher = $validatedData['publisher'];
-        $book->isbn = $validatedData['isbn'];
-        $book->published_date = $validatedData['published_date'];
-        $book->description = $validatedData['description'];
-        $book->rental_status_id = RentalStatus::AVAILABLE;
-        $book->category_id = $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE;
+        if (! empty($validatedData['isbn'])) {
+            $isbnExists = Book::query()
+                ->where('normalized_isbn', $validatedData['isbn'])
+                ->exists();
 
-        if ($request->hasFile('cover_image')) {
-            $path = $request->file('cover_image')->store('books', 'public');
-
-            $book->cover_image_path = $path;
+            if ($isbnExists) {
+                return back()
+                    ->withErrors(['isbn' => 'このISBNはすでに登録されています。'])
+                    ->withInput();
+            }
         }
 
-        $book->save();
+        $path = null;
+        if ($request->hasFile('cover_image')) {
+            $path = $request->file('cover_image')->store('books', 'public');
+        }
+
+        $book = Book::create([
+            'title' => $validatedData['title'],
+            'author' => $validatedData['author'] ?? null,
+            'publisher' => $validatedData['publisher'] ?? null,
+            'published_date' => $validatedData['published_date'] ?? null,
+            'isbn' => $validatedData['isbn'] ?? null,
+            'description' => $validatedData['description'] ?? null,
+            'category_id' => $validatedData['category_id'],
+            'cover_image_path' => $path,
+        ]);
 
         $activityLogger->record(
             $request->user(),
@@ -77,12 +91,10 @@ class BookController extends Controller
         return view('books.store', $data);
     }
 
-    public function lookupIsbn(Request $request, OpenBdLookupService $openBdLookupService): JsonResponse
+    public function lookupIsbn(Request $request, BookMetadataLookupService $bookMetadataLookupService): JsonResponse
     {
         $rawIsbn = $request->query('isbn');
-        $isbn = is_string($rawIsbn)
-            ? strtoupper(preg_replace('/[\s-]+/', '', trim($rawIsbn)) ?? '')
-            : '';
+        $isbn = Book::normalizeIsbn(is_string($rawIsbn) ? $rawIsbn : '') ?? '';
         $mode = $request->query('mode', 'create');
 
         $request->merge([
@@ -92,16 +104,15 @@ class BookController extends Controller
 
         $validatedData = $request->validate([
             'isbn' => ['required', 'regex:/\A(?:\d{13}|\d{9}[\dX])\z/'],
-            'mode' => ['nullable', 'in:create,return'],
+            'mode' => ['nullable', 'in:create,return,lend'],
         ], [
             'isbn.required' => 'ISBNを読み取ってください。',
             'isbn.regex' => 'ISBNを正しく読み取れませんでした。',
         ]);
 
-        if (($validatedData['mode'] ?? 'create') === 'return') {
+        if (in_array($validatedData['mode'] ?? 'create', ['return', 'lend'], true)) {
             $book = Book::query()
-                ->whereNotNull('isbn')
-                ->whereRaw("UPPER(REPLACE(REPLACE(isbn, '-', ''), ' ', '')) = ?", [$validatedData['isbn']])
+                ->where('normalized_isbn', $validatedData['isbn'])
                 ->first();
 
             if (!$book) {
@@ -110,54 +121,96 @@ class BookController extends Controller
                 ], 404);
             }
 
-            if ((int) $book->rental_status_id !== RentalStatus::RENTED) {
+            $isReturn = ($validatedData['mode'] ?? 'create') === 'return';
+            $expectedStatus = $isReturn ? Book::STATUS_RENTED : Book::STATUS_RESERVED;
+            if ($book->status !== $expectedStatus) {
                 return response()->json([
-                    'message' => 'この書籍は現在貸出中ではありません。',
+                    'message' => $isReturn
+                        ? 'この書籍は現在貸出中ではありません。'
+                        : 'この書籍は現在貸出準備中ではありません。',
+                ], 422);
+            }
+
+            $rentalRequest = BookRentalRequest::query()
+                ->where('book_id', $book->id)
+                ->where('status', $isReturn ? BookRentalRequest::STATUS_LENT : BookRentalRequest::STATUS_APPROVED)
+                ->with('user')
+                ->latest('id')
+                ->first();
+
+            if (! $isReturn && ! $rentalRequest) {
+                return response()->json([
+                    'message' => $isReturn
+                        ? 'この書籍の貸出記録が見つかりません。'
+                        : 'この書籍の承認済み貸出申請が見つかりません。',
                 ], 422);
             }
 
             return response()->json([
                 'id' => $book->id,
                 'title' => $book->title,
+                'user_name' => $rentalRequest?->user?->name,
             ]);
         }
 
+        $isbnExists = Book::query()
+            ->where('normalized_isbn', $validatedData['isbn'])
+            ->exists();
+
+        if ($isbnExists) {
+            return response()->json([
+                'message' => 'このISBNはすでに登録されています。',
+            ], 409);
+        }
+
         try {
-            $bookInfo = $openBdLookupService->lookup($validatedData['isbn']);
-        } catch (ConnectionException $exception) {
-            Log::warning('OpenBD API connection failed.', [
+            $bookInfo = $bookMetadataLookupService->lookup($validatedData['isbn']);
+        } catch (BookMetadataProviderConfigurationException $exception) {
+            Log::error('Book metadata provider is misconfigured.', [
                 'exception' => $exception::class,
             ]);
 
             return response()->json([
-                'message' => 'OpenBDに接続できませんでした。時間をおいて再度お試しください。',
+                'message' => '書誌情報APIの設定に問題があります。管理者にお問い合わせください。',
+            ], 503);
+        } catch (ConnectionException $exception) {
+            Log::warning('Book metadata API connection failed.', [
+                'exception' => $exception::class,
+            ]);
+
+            return response()->json([
+                'message' => '書誌情報APIに接続できませんでした。時間をおいて再度お試しください。',
             ], 503);
         } catch (RequestException $exception) {
-            Log::warning('OpenBD API returned an unsuccessful response.', [
+            Log::warning('Book metadata API returned an unsuccessful response.', [
                 'status' => $exception->response->status(),
             ]);
 
             return response()->json([
-                'message' => 'OpenBDから書籍情報を取得できませんでした。',
+                'message' => '書誌情報APIから書籍情報を取得できませんでした。',
             ], 502);
         }
 
         if ($bookInfo === null) {
             return response()->json([
-                'message' => 'OpenBDに該当する書籍情報が見つかりませんでした。手入力してください。',
+                'message' => '書誌情報APIに該当する書籍情報が見つかりませんでした。手入力してください。',
             ], 404);
         }
 
         return response()->json($bookInfo);
     }
 
-    public function storeBatch(Request $request, ActivityLogger $activityLogger): RedirectResponse
+    public function storeBatch(
+        Request $request,
+        ActivityLogger $activityLogger,
+        CoverImageStorageService $coverImageStorageService,
+    ): RedirectResponse
     {
         $books = $request->input('books');
         if (is_array($books)) {
             foreach ($books as $index => $book) {
                 if (is_array($book) && is_string($book['isbn'] ?? null)) {
-                    $books[$index]['isbn'] = strtoupper(preg_replace('/[\s-]+/', '', trim($book['isbn'])) ?? '');
+                    $books[$index]['isbn'] = Book::normalizeIsbn($book['isbn']) ?? '';
                 }
             }
 
@@ -173,7 +226,7 @@ class BookController extends Controller
             'books.*.published_date' => ['nullable', 'date'],
             'books.*.description' => ['nullable', 'string'],
             'books.*.cover_image' => ['nullable', 'url', 'max:255'],
-            'category_id' => 'nullable | integer',
+            'books.*.category_id' => ['required', 'integer', 'exists:categories,id'],
         ], [
             'books.required' => '登録する書籍を読み取ってください。',
             'books.min' => '登録する書籍を読み取ってください。',
@@ -184,8 +237,7 @@ class BookController extends Controller
 
         foreach ($validatedData['books'] as $index => $bookData) {
             $existingBook = Book::query()
-                ->whereNotNull('isbn')
-                ->whereRaw("REPLACE(REPLACE(isbn, '-', ''), ' ', '') = ?", [$bookData['isbn']])
+                ->where('normalized_isbn', $bookData['isbn'])
                 ->exists();
 
             if ($existingBook) {
@@ -195,35 +247,54 @@ class BookController extends Controller
             }
         }
 
-        // 2026年11月25日追加: 一括登録と各書籍の操作履歴を同じトランザクションで保存する。
-        DB::transaction(function () use ($validatedData, $request, $activityLogger): void {
-            foreach ($validatedData['books'] as $bookData) {
-                $book = new Book;
-                $book->title = $bookData['title'];
-                $book->author = $bookData['author'] ?? null;
-                $book->publisher = $bookData['publisher'] ?? null;
-                $book->isbn = $bookData['isbn'];
-                $book->published_date = $bookData['published_date'] ?? null;
-                $book->description = $bookData['description'] ?? null;
-                $book->rental_status_id = RentalStatus::AVAILABLE;
-                $book->category_id = $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE;
+        $coverImagePaths = [];
 
-                if ($request->hasFile('cover_image')) {
-                    $path = $request->file('cover_image')->store('books', 'public');
-
-                    $book->cover_image_path = $path;
+        try {
+            foreach ($validatedData['books'] as $index => $bookData) {
+                if (! empty($bookData['cover_image'])) {
+                    $coverImagePaths[$index] = $coverImageStorageService->storeFromUrl($bookData['cover_image']);
                 }
-
-                $book->save();
-
-                $activityLogger->record(
-                    $request->user(),
-                    ActivityLog::ACTION_CREATED,
-                    ActivityLog::SUBJECT_BOOK,
-                    $book->id,
-                );
             }
-        });
+        } catch (CoverImageDownloadException $exception) {
+            foreach ($coverImagePaths as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            return back()
+                ->withErrors(["books.{$index}.cover_image" => $exception->getMessage()])
+                ->withInput();
+        }
+
+        try {
+            // 2026年11月25日追加: 一括登録と各書籍の操作履歴を同じトランザクションで保存する。
+            DB::transaction(function () use ($validatedData, $coverImagePaths, $request, $activityLogger): void {
+                foreach ($validatedData['books'] as $index => $bookData) {
+                    $book = new Book;
+                    $book->title = $bookData['title'];
+                    $book->author = $bookData['author'] ?? null;
+                    $book->publisher = $bookData['publisher'] ?? null;
+                    $book->isbn = $bookData['isbn'];
+                    $book->published_date = $bookData['published_date'] ?? null;
+                    $book->description = $bookData['description'] ?? null;
+                    $book->category_id = $bookData['category_id'];
+                    $book->cover_image_path = $coverImagePaths[$index] ?? null;
+                    $book->save();
+
+                    $activityLogger->record(
+                        $request->user(),
+                        ActivityLog::ACTION_CREATED,
+                        ActivityLog::SUBJECT_BOOK,
+                        $book->id,
+                    );
+                }
+            });
+        } catch (\Throwable $exception) {
+            foreach ($coverImagePaths as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            throw $exception;
+        }
 
         return redirect()
             ->route('admin.books.create')
@@ -234,19 +305,22 @@ class BookController extends Controller
     public function edit(Request $request)
     {
         if ($request->filled('id')) {
-            $bookId = $request->query('id');
-            $bookData = Book::find($bookId);
-            $categories = Category::all();
+            $validatedData = $request->validate([
+                'id' => ['required', 'integer', 'exists:books,id']
+            ]);
 
             $data = [
-                'book' => $bookData,
-                'categories' => $categories
+                'book' => Book::find($validatedData['id']),
+                'categories' => Category::all()
             ];
 
             return view('books.edit', $data);
         }
 
-        $books = Book::all();
+        $books = Book::query()
+            ->latest()
+            ->paginate(10);
+
         $data = [
             'books' => $books
         ];
@@ -254,38 +328,83 @@ class BookController extends Controller
         return view('books.edit', $data);
     }
 
-    public function update(Request $request, ActivityLogger $activityLogger)
+    /**
+     * 編集対象の書籍候補をタイトルで取得する。
+     */
+    public function lookupEditCandidates(Request $request): JsonResponse
     {
         $validatedData = $request->validate([
-            'id' => 'required | exists:books,id',
-            'title' => 'required | string | min:1 | max:100',
-            'author' => 'nullable | string',
-            'publisher' => 'nullable | string',
-            'published_date' => 'nullable | date',
-            'isbn' => 'nullable | string',
-            'description' => 'nullable | string',
-            'cover_image' => 'nullable | image | max:2048',
-            'category_id' => 'nullable | integer',
+            'title' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $book = Book::find($validatedData['id']);
-        $book->title = $validatedData['title'];
-        $book->author = $validatedData['author'];
-        $book->publisher = $validatedData['publisher'];
-        $book->isbn = $validatedData['isbn'];
-        $book->published_date = $validatedData['published_date'];
-        $book->description = $validatedData['description'];
-        $book->category_id = $validatedData['category_id'] ?? ConstantsCategory::DEFAULT_VALUE;
+        $title = trim($validatedData['title'] ?? '');
+
+        $books = Book::query()
+            ->when($title !== '', fn ($query) => $query->where('title', 'like', "%{$title}%"))
+            ->latest()
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get(['id', 'title', 'author', 'isbn'])
+            ->map(fn (Book $book) => [
+                'id' => $book->id,
+                'title' => $book->title,
+                'author' => $book->author,
+                'isbn' => $book->isbn,
+                'url' => route('admin.books.edit', ['id' => $book->id]),
+                'delete_url' => route('admin.books.erase', ['book' => $book->id]),
+            ]);
+
+        return response()->json($books);
+    }
+
+    public function update(Request $request, Book $book, ActivityLogger $activityLogger)
+    {
+        $request->merge(['isbn' => Book::normalizeIsbn($request->input('isbn'))]);
+
+        $validatedData = $request->validate([
+            'title' => ['required', 'string', 'max:100'],
+            'author' => ['nullable', 'string'],
+            'publisher' => ['nullable', 'string'],
+            'published_date' => ['nullable', 'date'],
+            'isbn' => ['nullable', 'string'],
+            'description' => ['nullable', 'string'],
+            'cover_image' => ['nullable', 'image', 'max:2048'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+        ]);
+
+        if (! empty($validatedData['isbn'])) {
+            $isbnExists = Book::query()
+                ->where('normalized_isbn', $validatedData['isbn'])
+                ->whereKeyNot($book->id)
+                ->exists();
+
+            if ($isbnExists) {
+                return back()
+                    ->withErrors(['isbn' => 'このISBNはすでに登録されています。'])
+                    ->withInput();
+            }
+        }
+
+        $cover_image_path = $book->cover_image_path;
         if ($request->hasFile('cover_image')) {
             if ($book->cover_image_path) {
                 Storage::disk('public')->delete($book->cover_image_path);
             }
 
-            $book->cover_image_path = $request->file('cover_image')
+            $cover_image_path = $request->file('cover_image')
                 ->store('books', 'public');
         }
 
-        $book->save();
+        $book->update([
+            'title' => $validatedData['title'],
+            'author' => $validatedData['author'] ?? null,
+            'publisher' => $validatedData['publisher'] ?? null,
+            'isbn' => $validatedData['isbn'] ?? null,
+            'published_date' => $validatedData['published_date'] ?? null,
+            'description' => $validatedData['description'] ?? null,
+            'cover_image_path' => $cover_image_path,
+            'category_id' => $validatedData['category_id'],
+        ]);
 
         $activityLogger->record(
             $request->user(),
@@ -301,35 +420,33 @@ class BookController extends Controller
         return view('books.update', $data);
     }
 
-    public function erase(Request $request)
+    public function erase(Book $book)
     {
-
-        if ($request->isMethod('get')) {
-            return view('books.erase');
-        }
-
-        $bookId = $request->input('id');
-        $bookData = Book::find($bookId);
         $data = [
-            'book' => $bookData
+            'book' => $book
         ];
         return view('books.erase', $data);
     }
 
-    public function delete(Request $request, ActivityLogger $activityLogger)
+    public function delete(Request $request, Book $book, ActivityLogger $activityLogger)
     {
-        $validatedData = $request->validate([
-            'id' => 'required | exists:books,id',
-        ]);
+        $coverImagePath = $book->cover_image_path;
 
-        $book = Book::find($validatedData['id']);
-        $book->delete();
-        $activityLogger->record(
-            $request->user(),
-            ActivityLog::ACTION_DELETED,
-            ActivityLog::SUBJECT_BOOK,
-            $book->id,
-        );
+        DB::transaction(function () use ($book, $request, $activityLogger): void {
+            $book->delete();
+
+            $activityLogger->record(
+                $request->user(),
+                ActivityLog::ACTION_DELETED,
+                ActivityLog::SUBJECT_BOOK,
+                $book->id,
+            );
+        });
+
+        if ($coverImagePath) {
+            Storage::disk('public')->delete($coverImagePath);
+            $book->cover_image_path = null;
+        }
 
         $data = [
             'book' => $book

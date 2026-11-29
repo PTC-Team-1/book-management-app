@@ -6,8 +6,9 @@ use App\Models\ActivityLog;
 use App\Models\Book;
 use App\Models\Comment;
 use App\Services\ActivityLogger;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class CommentController extends Controller
 {
@@ -20,64 +21,69 @@ class CommentController extends Controller
         return view('comments.create', $data);
     }
 
-    public function store(Request $request, Book $book, ActivityLogger $activityLogger)
+    public function store(Request $request, Book $book, ActivityLogger $activityLogger): RedirectResponse
     {
         $validatedData = $request->validate([
-            'content' => 'required | string | min:1 | max:1000',
-            'rating' => 'required | integer | between:1,5',
+            'content' => ['required', 'string', 'min:1', 'max:1000'],
+            'rating' => ['required', 'integer', 'between:1,5'],
         ]);
 
-        $user = Auth::user();
+        $user = $request->user();
 
-        $comment = new Comment();
-        $comment->content = $validatedData['content'];
-        $comment->user_id = $user->id;
-        $comment->book_id = $book->id;
-
-        $comment->save();
+        $comment = $book->comments()->create([
+            'content' => $validatedData['content'],
+            'rating' => $validatedData['rating'],
+            'user_id' => $user->id,
+        ]);
 
         $activityLogger->record(
-            $request->user(),
+            $user,
             ActivityLog::ACTION_CREATED,
             ActivityLog::SUBJECT_COMMENT,
             $comment->id,
         );
 
-        $data = [
-            'comment' => $validatedData,
-            'book' => $book,
-        ];
-
-        return view('comments.store', $data);
+        return redirect()
+            ->route('books.detail', ['book' => $book->id])
+            ->with('success', 'コメントを投稿しました');
     }
 
-    public function edit(Request $request)
+    public function edit(Request $request, Comment $comment): View|RedirectResponse
     {
-        $comment = Comment::find($request->query('comment_id'));
+        // ページアクセスの権限のチェック
+        $commentOwnerId = $comment->user_id;
+        $user = $request->user();
+        if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
+            return redirect()
+                ->route('home');
+        }
+
+        $bookId = $comment->book->id;
         $data = [
             'comment' => $comment,
-            'user_id' => $request->query('user_id'),
-            'book_id' => $request->query('book_id'),
+            'user_id' => $commentOwnerId,
+            'book_id' => $bookId,
         ];
 
         return view('comments.edit', $data);
     }
 
-    public function update(Request $request, ActivityLogger $activityLogger)
+    public function update(Request $request, Comment $comment, ActivityLogger $activityLogger): RedirectResponse
     {
+        // アクションの権限チェック
+        $commentOwnerId = $comment->user_id;
+        $user = $request->user();
+        if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
+            return redirect()
+                ->route('home');
+        }
+
         $validatedData = $request->validate([
-            'id' => ['required', 'exists:comments,id'],
             'content' => ['required', 'string', 'min:1', 'max:1000'],
-            'user_id' => ['required', 'exists:users,id'],
-            'book_id' => ['required', 'exists:books,id'],
             'rating' => ['required', 'integer', 'between:1,5'],
         ]);
 
-        $comment = Comment::find($validatedData['id']);
-        $comment->content = $validatedData['content'];
-        $comment->rating = $validatedData['rating'];
-
-        $comment->save();
+        $comment->update($validatedData);
 
         $activityLogger->record(
             $request->user(),
@@ -86,35 +92,42 @@ class CommentController extends Controller
             $comment->id,
         );
 
-        $data = [
-            'comment' => $validatedData,
-        ];
-
-        return view('comments.update', $data);
+        $bookId = $comment->book->id;
+        return redirect()
+            ->route('books.detail', ['book' => $bookId])
+            ->with('success', 'コメントを更新しました');
     }
 
-    public function erase(Request $request)
+    public function erase(Request $request, Comment $comment): View|RedirectResponse
     {
+        // ページアクセスの権限のチェック
+        $commentOwnerId = $comment->user_id;
+        $user = $request->user();
+        if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
+            return redirect()
+                ->route('home');
+        }
 
-        $commentId = $request->query('comment_id');
-        $bookId = $request->query('book_id');
-        $userId = $request->query('user_id');
-        $commentData = Comment::find($commentId);
+        $bookId = $comment->book->id;
         $data = [
-            'comment' => $commentData,
+            'comment' => $comment,
+            'user_id' => $commentOwnerId,
             'book_id' => $bookId,
-            'user_id' => $userId
         ];
+
         return view('comments.erase', $data);
     }
 
-    public function delete(Request $request, ActivityLogger $activityLogger)
+    public function delete(Request $request, Comment $comment, ActivityLogger $activityLogger): RedirectResponse
     {
-        $validatedData = $request->validate([
-            'id' => 'required | exists:comments,id',
-        ]);
+        // アクションの権限チェック
+        $commentOwnerId = $comment->user_id;
+        $user = $request->user();
+        if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
+            return redirect()
+                ->route('home');
+        }
 
-        $comment = Comment::find($validatedData['id']);
         $comment->delete();
 
         $activityLogger->record(
@@ -123,10 +136,10 @@ class CommentController extends Controller
             ActivityLog::SUBJECT_COMMENT,
             $comment->id,
         );
-        $data = [
-            'comment' => $comment
-        ];
 
-        return view('comments.delete', $data);
+        $bookId = $comment->book->id;
+        return redirect()
+            ->route('books.detail', ['book' => $bookId])
+            ->with('success', 'コメントを削除しました');
     }
 }

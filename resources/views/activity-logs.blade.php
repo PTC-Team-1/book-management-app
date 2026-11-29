@@ -29,6 +29,10 @@
                         'created' => '登録',
                         'updated' => '編集',
                         'deleted' => '削除',
+                        'approved' => '承認',
+                        'rejected' => '却下',
+                        'lent' => '貸出',
+                        'returned' => '返却',
                     ];
                     $subjectLabels = [
                         'book' => '書籍',
