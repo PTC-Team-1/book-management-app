@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -122,8 +123,19 @@ class UserController extends Controller
         $validatedData = $request->validate([
             'id' => ['required', 'exists:users,id'],
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($request->input('id'))],
             'role' => ['required', 'in:general,admin'],
+        ], [
+            'id.required' => '社員を選択してください。',
+            'id.exists' => '指定された社員が見つかりません。',
+            'name.required' => '社員名を入力してください。',
+            'name.max' => '社員名は255文字以内で入力してください。',
+            'email.required' => 'メールアドレスを入力してください。',
+            'email.email' => 'メールアドレスの形式が正しくありません。',
+            'email.max' => 'メールアドレスは255文字以内で入力してください。',
+            'email.unique' => 'このメールアドレスはすでに登録されています。',
+            'role.required' => '権限を選択してください。',
+            'role.in' => '権限の値が正しくありません。',
         ]);
 
         $user = User::find($validatedData['id']);
@@ -141,7 +153,7 @@ class UserController extends Controller
         );
 
         $data = [
-            'user' => $validatedData,
+            'user' => $user,
         ];
 
         return view('users.update', $data);
