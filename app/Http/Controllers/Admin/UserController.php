@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class UserController extends Controller
@@ -75,6 +76,45 @@ class UserController extends Controller
         ];
 
         return view('users.edit', $data);
+    }
+
+    public function lookupEditCandidates(Request $request): JsonResponse
+    {
+        $validatedData = $request->validate([
+            'search_key' => ['nullable', 'in:id,name'],
+            'keyword' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $searchKey = $validatedData['search_key'] ?? 'id';
+        $keyword = trim($validatedData['keyword'] ?? '');
+
+        if ($searchKey === 'id' && $keyword !== '' && ! ctype_digit($keyword)) {
+            return response()->json([
+                'message' => '社員IDは数字で入力してください。',
+            ], 422);
+        }
+
+        $users = User::query()
+            ->when($keyword !== '', function ($query) use ($searchKey, $keyword): void {
+                if ($searchKey === 'id') {
+                    $query->whereKey($keyword);
+                } else {
+                    $query->where('name', 'like', "%{$keyword}%");
+                }
+            })
+            ->latest()
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get(['id', 'name', 'email', 'role'])
+            ->map(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'url' => route('admin.users.edit', ['id' => $user->id]),
+            ]);
+
+        return response()->json($users);
     }
 
     public function update(Request $request, ActivityLogger $activityLogger)
