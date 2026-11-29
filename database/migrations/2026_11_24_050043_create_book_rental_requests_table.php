@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('status', 20)->default('pending');
             $table->foreignId('book_id')->constrained('books')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->index(['book_id', 'status']);
             $table->timestamps();
         });
     }
