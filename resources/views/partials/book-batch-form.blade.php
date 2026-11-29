@@ -100,6 +100,7 @@
             error: '',
         }))
         : [];
+    const pendingIsbns = new Set();
     let processingLookups = false;
 
     const setScanStatus = (message, isError = false) => {
@@ -136,9 +137,11 @@
 
     const updateControls = () => {
         queueCount.textContent = `${queue.length} / 10冊`;
-        isbnInput.disabled = queue.length >= 10;
-        addButton.disabled = queue.length >= 10;
+        const totalBooks = queue.length + pendingIsbns.size;
+        isbnInput.disabled = totalBooks >= 10;
+        addButton.disabled = totalBooks >= 10;
         saveButton.disabled = queue.length === 0
+            || pendingIsbns.size > 0
             || queue.some((book) => book.status === 'pending' || book.status === 'loading');
     };
 
@@ -254,6 +257,17 @@
                     const result = await response.json();
 
                     if (!response.ok) {
+                        if (response.status === 409) {
+                            const bookIndex = queue.indexOf(book);
+                            if (bookIndex !== -1) {
+                                queue.splice(bookIndex, 1);
+                            }
+                            setScanStatus(result.message || 'このISBNはすでに登録されています。', true);
+                            renderQueue();
+
+                            continue;
+                        }
+
                         throw new Error(result.message || '書籍情報を取得できませんでした。');
                     }
 
@@ -292,7 +306,7 @@
             return;
         }
 
-        if (queue.some((book) => book.isbn === isbn)) {
+        if (queue.some((book) => book.isbn === isbn) || pendingIsbns.has(isbn)) {
             setScanStatus('このISBNはすでに一覧にあります。', true);
             isbnInput.value = '';
             isbnInput.focus();
@@ -300,30 +314,77 @@
             return;
         }
 
-        if (queue.length >= 10) {
+        if (queue.length + pendingIsbns.size >= 10) {
             setScanStatus('一度に登録できるのは10冊までです。', true);
 
             return;
         }
 
-        queue.push({
-            isbn,
-            title: '',
-            author: '',
-            publisher: '',
-            published_date: '',
-            category_id: '',
-            description: '',
-            cover_image: '',
-            status: 'pending',
-            error: '',
-        });
-
         isbnInput.value = '';
-        setScanStatus('ISBNを追加しました。続けてスキャンできます。');
-        renderQueue();
+        pendingIsbns.add(isbn);
+        setScanStatus('書籍情報を検索しています…');
+        updateControls();
         isbnInput.focus();
-        processPendingLookups();
+
+        lookupScannedIsbn(isbn);
+    };
+
+    const lookupScannedIsbn = async (isbn) => {
+        try {
+            const response = await fetch(
+                `${lookupUrl}?isbn=${encodeURIComponent(isbn)}`,
+                { headers: { Accept: 'application/json' } }
+            );
+            const result = await response.json();
+
+            if (!response.ok) {
+                const error = new Error(result.message || '書籍情報を取得できませんでした。');
+                error.keepInQueue = response.status !== 409;
+                throw error;
+            }
+
+            queue.push({
+                isbn,
+                title: '',
+                author: '',
+                publisher: '',
+                published_date: '',
+                category_id: '',
+                description: '',
+                cover_image: '',
+                ...result,
+                status: 'ready',
+                error: '',
+            });
+            setScanStatus('ISBNを追加しました。続けてスキャンできます。');
+            renderQueue();
+        } catch (error) {
+            const message = error instanceof Error
+                ? error.message
+                : '書籍情報を取得できませんでした。';
+
+            if (error instanceof Error && error.keepInQueue) {
+                queue.push({
+                    isbn,
+                    title: '',
+                    author: '',
+                    publisher: '',
+                    published_date: '',
+                    category_id: '',
+                    description: '',
+                    cover_image: '',
+                    status: 'failed',
+                    error: message,
+                });
+                renderQueue();
+            }
+
+            setScanStatus(message, true);
+        } finally {
+            pendingIsbns.delete(isbn);
+            updateControls();
+            isbnInput.focus();
+        }
     };
 
     isbnInput.addEventListener('keydown', (event) => {

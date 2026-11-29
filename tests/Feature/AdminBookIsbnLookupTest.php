@@ -57,6 +57,36 @@ class AdminBookIsbnLookupTest extends TestCase
             ->assertJsonPath('message', 'この書籍は現在貸出中ではありません。');
     }
 
+    public function test_an_existing_isbn_cannot_be_looked_up_for_registration(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->createBook('9781234567890', Book::STATUS_AVAILABLE);
+
+        $response = $this->actingAs($admin)->getJson(route('admin.books.isbn-lookup', [
+            'isbn' => '978-1234567890',
+        ]));
+
+        $response
+            ->assertConflict()
+            ->assertJsonPath('message', 'このISBNはすでに登録されています。');
+    }
+
+    public function test_an_existing_isbn_cannot_be_registered_from_the_single_book_form(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $book = $this->createBook('9781234567890', Book::STATUS_AVAILABLE);
+
+        $response = $this->actingAs($admin)->post(route('admin.books.store'), [
+            'title' => '別の書名',
+            'isbn' => '978-1234567890',
+            'category_id' => $book->category_id,
+        ]);
+
+        $response
+            ->assertRedirect()
+            ->assertSessionHasErrors(['isbn' => 'このISBNはすでに登録されています。']);
+    }
+
     private function createBook(string $isbn, string $status): Book
     {
         $category = Category::query()->firstOrCreate(['name' => '技術書']);

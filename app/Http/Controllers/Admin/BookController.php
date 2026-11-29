@@ -32,6 +32,13 @@ class BookController extends Controller
 
     public function store(Request $request, ActivityLogger $activityLogger)
     {
+        $rawIsbn = $request->input('isbn');
+        if (is_string($rawIsbn)) {
+            $request->merge([
+                'isbn' => strtoupper(preg_replace('/[\s-]+/', '', trim($rawIsbn)) ?? ''),
+            ]);
+        }
+
         $validatedData = $request->validate([
             'title' => ['required', 'string', 'max:100'],
             'author' => ['nullable', 'string'],
@@ -42,6 +49,19 @@ class BookController extends Controller
             'cover_image' => ['nullable', 'image', 'max:2048'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
         ]);
+
+        if (! empty($validatedData['isbn'])) {
+            $isbnExists = Book::query()
+                ->whereNotNull('isbn')
+                ->whereRaw("UPPER(REPLACE(REPLACE(isbn, '-', ''), ' ', '')) = ?", [$validatedData['isbn']])
+                ->exists();
+
+            if ($isbnExists) {
+                return back()
+                    ->withErrors(['isbn' => 'このISBNはすでに登録されています。'])
+                    ->withInput();
+            }
+        }
 
         $path = null;
         if ($request->hasFile('cover_image')) {
@@ -118,6 +138,17 @@ class BookController extends Controller
             ]);
         }
 
+        $isbnExists = Book::query()
+            ->whereNotNull('isbn')
+            ->whereRaw("UPPER(REPLACE(REPLACE(isbn, '-', ''), ' ', '')) = ?", [$validatedData['isbn']])
+            ->exists();
+
+        if ($isbnExists) {
+            return response()->json([
+                'message' => 'このISBNはすでに登録されています。',
+            ], 409);
+        }
+
         try {
             $bookInfo = $openBdLookupService->lookup($validatedData['isbn']);
         } catch (ConnectionException $exception) {
@@ -181,7 +212,7 @@ class BookController extends Controller
         foreach ($validatedData['books'] as $index => $bookData) {
             $existingBook = Book::query()
                 ->whereNotNull('isbn')
-                ->whereRaw("REPLACE(REPLACE(isbn, '-', ''), ' ', '') = ?", [$bookData['isbn']])
+                ->whereRaw("UPPER(REPLACE(REPLACE(isbn, '-', ''), ' ', '')) = ?", [$bookData['isbn']])
                 ->exists();
 
             if ($existingBook) {
