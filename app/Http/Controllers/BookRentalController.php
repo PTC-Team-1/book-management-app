@@ -42,34 +42,29 @@ class BookRentalController extends Controller
             'isbns.*.distinct' => '同じISBNが一覧に複数あります。',
         ]);
 
-        // DB内のISBN（ハイフン・空白除去）と照合するために全対象ISBNの書籍を取得
-        $booksByIsbn = Book::query()
-            ->whereIn('normalized_isbn', $validatedData['isbns'])
-            ->get()
-            ->keyBy('normalized_isbn');
+        $result = DB::transaction(function () use ($validatedData, $request, $activityLogger): array {
+            $booksByIsbn = Book::query()
+                ->whereIn('normalized_isbn', $validatedData['isbns'])
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('normalized_isbn');
 
-        $targetBooks = [];
+            $targetBooks = [];
 
-        foreach ($validatedData['isbns'] as $index => $isbn) {
-            /** @var \APP\Models\Book | null $book */
-            $book = $booksByIsbn->get($isbn);
+            foreach ($validatedData['isbns'] as $index => $isbn) {
+                $book = $booksByIsbn->get($isbn);
 
-            if (!$book) {
-                return back()
-                    ->withErrors(["isbns.{$index}" => "ISBN「{$isbn}」の書籍が見つかりません。"])
-                    ->withInput();
+                if (! $book) {
+                    return ['error' => ["isbns.{$index}" => "ISBN「{$isbn}」の書籍が見つかりません。"]];
+                }
+
+                if ($book->status !== Book::STATUS_RENTED) {
+                    return ['error' => ["isbns.{$index}" => "「{$book->title}」は現在貸出中ではありません。"]];
+                }
+
+                $targetBooks[] = $book;
             }
 
-            if ($book->status !== Book::STATUS_RENTED) {
-                return back()
-                    ->withErrors(["isbns.{$index}" => "「{$book->title}」は現在貸出中ではありません。"])
-                    ->withInput();
-            }
-
-            $targetBooks[$index] = $book;
-        }
-
-        DB::transaction(function () use ($targetBooks, $request, $activityLogger): void {
             foreach ($targetBooks as $book) {
                 $book->status = Book::STATUS_AVAILABLE;
                 $book->save();
@@ -81,10 +76,18 @@ class BookRentalController extends Controller
                     $book->id,
                 );
             }
+
+            return ['count' => count($targetBooks)];
         });
+
+        if (isset($result['error'])) {
+            return back()
+                ->withErrors($result['error'])
+                ->withInput();
+        }
 
         return redirect()
             ->route('admin.books.rentals.return.index')
-            ->with('status', count($targetBooks) . '冊を返却しました。');
+            ->with('status', $result['count'] . '冊を返却しました。');
     }
 }
