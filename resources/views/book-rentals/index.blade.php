@@ -12,7 +12,16 @@
     </div>
 
     @if (session('status'))
-        <div class="alert alert-success mb-4" role="alert">{{ session('status') }}</div>
+        <div class="alert alert-success mb-4" role="alert">
+            {{ session('status') }}
+            @if (count(session('returned_book_titles', [])) > 1)
+                <ul class="mb-0 mt-2">
+                    @foreach (session('returned_book_titles') as $title)
+                        <li>{{ $title }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
     @endif
 
     <div class="tab-content">
