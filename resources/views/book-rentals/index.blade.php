@@ -11,6 +11,10 @@
         </p>
     </div>
 
+    @if (session('status'))
+        <div class="alert alert-success mb-4" role="alert">{{ session('status') }}</div>
+    @endif
+
     <div class="tab-content">
         <div
             class="tab-pane fade show active"

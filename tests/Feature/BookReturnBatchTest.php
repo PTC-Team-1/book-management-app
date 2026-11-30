@@ -18,13 +18,16 @@ class BookReturnBatchTest extends TestCase
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
         $book = $this->createBook(Book::STATUS_RENTED);
 
-        $response = $this->actingAs($admin)->post(route('admin.books.rentals.return.batch-store'), [
-            'isbns' => ['978-1234567890'],
-        ]);
+        $response = $this->actingAs($admin)
+            ->followingRedirects()
+            ->post(route('admin.books.rentals.return.batch-store'), [
+                'isbns' => ['978-1234567890'],
+            ]);
 
         $response
-            ->assertRedirect(route('admin.books.rentals.return.index'))
-            ->assertSessionHas('status', '1冊を返却しました。');
+            ->assertOk()
+            ->assertViewIs('book-rentals.index')
+            ->assertSee('1冊を返却しました。');
         $this->assertDatabaseHas('books', [
             'id' => $book->id,
             'status' => Book::STATUS_AVAILABLE,
