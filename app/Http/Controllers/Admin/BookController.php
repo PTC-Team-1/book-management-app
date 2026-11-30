@@ -493,14 +493,11 @@ class BookController extends Controller
 
         if ($result['cover_image_path']) {
             Storage::disk('public')->delete($result['cover_image_path']);
-            $result['book']->cover_image_path = null;
         }
 
-        $data = [
-            'book' => $result['book'],
-        ];
-
-        return view('books.delete', $data);
+        return redirect()
+            ->route('admin.books.edit')
+            ->with('status', "「{$result['book']->title}」を削除しました。");
     }
 
     private function isUniqueConstraintViolation(QueryException $exception): bool

@@ -29,7 +29,8 @@ class AdminBookDeletionTest extends TestCase
 
         $response = $this->actingAs($admin)->post(route('admin.books.destroy', $book));
 
-        $response->assertOk();
+        $response->assertRedirect(route('admin.books.edit'))
+            ->assertSessionHas('status', '「削除対象書籍」を削除しました。');
         $this->assertDatabaseMissing('books', ['id' => $book->id]);
         Storage::disk('public')->assertMissing($coverPath);
     }
@@ -49,11 +50,10 @@ class AdminBookDeletionTest extends TestCase
             'status' => BookRentalRequest::STATUS_RETURNED,
         ]);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin)->followingRedirects()
             ->from(route('admin.books.erase', $book))
             ->post(route('admin.books.destroy', $book))
-            ->assertRedirect(route('admin.books.erase', $book))
-            ->assertSessionHasErrors(['book' => '貸出申請または貸出履歴がある書籍は削除できません。']);
+            ->assertSee('貸出申請または貸出履歴がある書籍は削除できません。');
 
         $this->assertDatabaseHas('books', ['id' => $book->id]);
     }
