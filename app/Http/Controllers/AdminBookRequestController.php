@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\BookRequest;
 use App\Services\NoticeService;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class AdminBookRequestController extends Controller
@@ -21,7 +21,7 @@ class AdminBookRequestController extends Controller
             ->paginate(10);
 
         $data = [
-            'bookRequests' =>  $bookRequests,
+            'bookRequests' => $bookRequests,
             'statuses' => BookRequest::STATUSES,
         ];
 
@@ -65,7 +65,7 @@ class AdminBookRequestController extends Controller
                 'purchased' => $lockedBookRequest->isPurchased(),
             ];
         });
-        
+
         if ($result['purchased']) {
             return redirect()
                 ->route('admin.books.create');

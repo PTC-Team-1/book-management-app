@@ -12,7 +12,7 @@ class BookSeeder extends Seeder
     {
         $categoryIds = DB::table('categories')->pluck('id', 'name');
 
-        if (!isset($categoryIds['小説'])) {
+        if (! isset($categoryIds['小説'])) {
             throw new RuntimeException('categories に name="小説" のレコードが見つかりません。先に CategorySeeder を実行してください。');
         }
 

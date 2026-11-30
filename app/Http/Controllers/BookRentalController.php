@@ -79,7 +79,7 @@ class BookRentalController extends Controller
         }
 
         return redirect()->route('admin.books.rentals.lend.index')
-            ->with('status', $result['count'] . '冊を貸し出しました。');
+            ->with('status', $result['count'].'冊を貸し出しました。');
     }
 
     public function returnBatch(Request $request, ActivityLogger $activityLogger): RedirectResponse
@@ -139,7 +139,7 @@ class BookRentalController extends Controller
 
         return redirect()
             ->route('admin.books.rentals.return.index')
-            ->with('status', $result['count'] . '冊を返却しました。');
+            ->with('status', $result['count'].'冊を返却しました。');
     }
 
     private function validateIsbns(Request $request, string $action): array
@@ -147,7 +147,7 @@ class BookRentalController extends Controller
         $isbns = $request->input('isbns');
         if (is_array($isbns)) {
             $request->merge(['isbns' => array_map(
-                static fn($isbn) => is_string($isbn) ? Book::normalizeIsbn($isbn) ?? '' : $isbn,
+                static fn ($isbn) => is_string($isbn) ? Book::normalizeIsbn($isbn) ?? '' : $isbn,
                 $isbns,
             )]);
         }

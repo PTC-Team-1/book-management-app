@@ -19,6 +19,7 @@ class BookRentalRequestSeeder extends Seeder
 
         foreach ($bookIds->values() as $index => $bookId) {
             $now = now()->subMinutes(50 - $index);
+            $status = $index < 25 ? 'pending' : 'approved';
 
             DB::table('book_rental_requests')->updateOrInsert(
                 [
@@ -26,11 +27,20 @@ class BookRentalRequestSeeder extends Seeder
                     'user_id' => $userIds[$index % $userIds->count()],
                 ],
                 [
-                    'status' => 'pending',
+                    'status' => $status,
                     'updated_at' => $now,
                     'created_at' => $now,
                 ]
             );
+
+            if ($status === 'approved') {
+                DB::table('books')
+                    ->where('id', $bookId)
+                    ->update([
+                        'status' => 'reserved',
+                        'updated_at' => $now,
+                    ]);
+            }
         }
     }
 }

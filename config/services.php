@@ -1,5 +1,8 @@
 <?php
 
+use App\Services\GoogleBooksLookupService;
+use App\Services\OpenBdLookupService;
+
 return [
 
     /*
@@ -47,8 +50,8 @@ return [
     'book_metadata' => [
         'provider' => env('BOOK_METADATA_PROVIDER', 'google_books'),
         'providers' => [
-            'google_books' => App\Services\GoogleBooksLookupService::class,
-            'openbd' => App\Services\OpenBdLookupService::class,
+            'google_books' => GoogleBooksLookupService::class,
+            'openbd' => OpenBdLookupService::class,
         ],
     ],
     'book_cover' => [

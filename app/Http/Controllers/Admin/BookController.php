@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Exceptions\BookMetadataProviderConfigurationException;
 use App\Exceptions\CoverImageDownloadException;
+use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Book;
 use App\Models\BookRentalRequest;
@@ -12,6 +12,7 @@ use App\Models\Category;
 use App\Services\ActivityLogger;
 use App\Services\BookMetadataLookupService;
 use App\Services\CoverImageStorageService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +29,7 @@ class BookController extends Controller
         $categories = Category::all();
 
         $data = [
-            'categories' => $categories
+            'categories' => $categories,
         ];
 
         return view('books.create', $data);
@@ -66,16 +67,30 @@ class BookController extends Controller
             $path = $request->file('cover_image')->store('books', 'public');
         }
 
-        $book = Book::create([
-            'title' => $validatedData['title'],
-            'author' => $validatedData['author'] ?? null,
-            'publisher' => $validatedData['publisher'] ?? null,
-            'published_date' => $validatedData['published_date'] ?? null,
-            'isbn' => $validatedData['isbn'] ?? null,
-            'description' => $validatedData['description'] ?? null,
-            'category_id' => $validatedData['category_id'],
-            'cover_image_path' => $path,
-        ]);
+        try {
+            $book = Book::create([
+                'title' => $validatedData['title'],
+                'author' => $validatedData['author'] ?? null,
+                'publisher' => $validatedData['publisher'] ?? null,
+                'published_date' => $validatedData['published_date'] ?? null,
+                'isbn' => $validatedData['isbn'] ?? null,
+                'description' => $validatedData['description'] ?? null,
+                'category_id' => $validatedData['category_id'],
+                'cover_image_path' => $path,
+            ]);
+        } catch (QueryException $exception) {
+            if (! $this->isUniqueConstraintViolation($exception)) {
+                throw $exception;
+            }
+
+            if ($path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            return back()
+                ->withErrors(['isbn' => 'このISBNはすでに登録されています。'])
+                ->withInput();
+        }
 
         $activityLogger->record(
             $request->user(),
@@ -115,7 +130,7 @@ class BookController extends Controller
                 ->where('normalized_isbn', $validatedData['isbn'])
                 ->first();
 
-            if (!$book) {
+            if (! $book) {
                 return response()->json([
                     'message' => 'このISBNの書籍は登録されていません。',
                 ], 404);
@@ -204,8 +219,7 @@ class BookController extends Controller
         Request $request,
         ActivityLogger $activityLogger,
         CoverImageStorageService $coverImageStorageService,
-    ): RedirectResponse
-    {
+    ): RedirectResponse {
         $books = $request->input('books');
         if (is_array($books)) {
             foreach ($books as $index => $book) {
@@ -288,6 +302,18 @@ class BookController extends Controller
                     );
                 }
             });
+        } catch (QueryException $exception) {
+            foreach ($coverImagePaths as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            if ($this->isUniqueConstraintViolation($exception)) {
+                return back()
+                    ->withErrors(['books' => 'このISBNはすでに登録されています。'])
+                    ->withInput();
+            }
+
+            throw $exception;
         } catch (\Throwable $exception) {
             foreach ($coverImagePaths as $path) {
                 Storage::disk('public')->delete($path);
@@ -299,19 +325,19 @@ class BookController extends Controller
         return redirect()
             ->route('admin.books.create')
             ->with('active_tab', 'batch')
-            ->with('status', count($validatedData['books']) . '冊を登録しました。');
+            ->with('status', count($validatedData['books']).'冊を登録しました。');
     }
 
     public function edit(Request $request)
     {
         if ($request->filled('id')) {
             $validatedData = $request->validate([
-                'id' => ['required', 'integer', 'exists:books,id']
+                'id' => ['required', 'integer', 'exists:books,id'],
             ]);
 
             $data = [
                 'book' => Book::find($validatedData['id']),
-                'categories' => Category::all()
+                'categories' => Category::all(),
             ];
 
             return view('books.edit', $data);
@@ -322,7 +348,7 @@ class BookController extends Controller
             ->paginate(10);
 
         $data = [
-            'books' => $books
+            'books' => $books,
         ];
 
         return view('books.edit', $data);
@@ -423,35 +449,59 @@ class BookController extends Controller
     public function erase(Book $book)
     {
         $data = [
-            'book' => $book
+            'book' => $book,
         ];
+
         return view('books.erase', $data);
     }
 
     public function delete(Request $request, Book $book, ActivityLogger $activityLogger)
     {
-        $coverImagePath = $book->cover_image_path;
+        $result = DB::transaction(function () use ($book, $request, $activityLogger): array {
+            $lockedBook = Book::query()
+                ->whereKey($book->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        DB::transaction(function () use ($book, $request, $activityLogger): void {
-            $book->delete();
+            if ($lockedBook->bookRentalRequests()->exists()) {
+                return ['error' => '貸出申請または貸出履歴がある書籍は削除できません。'];
+            }
+
+            $lockedBook->delete();
 
             $activityLogger->record(
                 $request->user(),
                 ActivityLog::ACTION_DELETED,
                 ActivityLog::SUBJECT_BOOK,
-                $book->id,
+                $lockedBook->id,
             );
+
+            return [
+                'book' => $lockedBook,
+                'cover_image_path' => $lockedBook->cover_image_path,
+            ];
         });
 
-        if ($coverImagePath) {
-            Storage::disk('public')->delete($coverImagePath);
-            $book->cover_image_path = null;
+        if (isset($result['error'])) {
+            return back()->withErrors(['book' => $result['error']]);
+        }
+
+        if ($result['cover_image_path']) {
+            Storage::disk('public')->delete($result['cover_image_path']);
+            $result['book']->cover_image_path = null;
         }
 
         $data = [
-            'book' => $book
+            'book' => $result['book'],
         ];
 
         return view('books.delete', $data);
+    }
+
+    private function isUniqueConstraintViolation(QueryException $exception): bool
+    {
+        $sqlState = $exception->errorInfo[0] ?? $exception->getCode();
+
+        return in_array((string) $sqlState, ['23000', '23505'], true);
     }
 }

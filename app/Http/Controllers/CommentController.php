@@ -15,7 +15,7 @@ class CommentController extends Controller
     public function create(Book $book)
     {
         $data = [
-            'book_id' => $book->id
+            'book_id' => $book->id,
         ];
 
         return view('comments.create', $data);
@@ -53,7 +53,7 @@ class CommentController extends Controller
         // ページアクセスの権限のチェック
         $commentOwnerId = $comment->user_id;
         $user = $request->user();
-        if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
+        if (! $user->isAdmin() && $user->id !== $commentOwnerId) {
             return redirect()
                 ->route('home');
         }
@@ -73,7 +73,7 @@ class CommentController extends Controller
         // アクションの権限チェック
         $commentOwnerId = $comment->user_id;
         $user = $request->user();
-        if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
+        if (! $user->isAdmin() && $user->id !== $commentOwnerId) {
             return redirect()
                 ->route('home');
         }
@@ -93,6 +93,7 @@ class CommentController extends Controller
         );
 
         $bookId = $comment->book->id;
+
         return redirect()
             ->route('books.detail', ['book' => $bookId])
             ->with('success', 'コメントを更新しました');
@@ -103,7 +104,7 @@ class CommentController extends Controller
         // ページアクセスの権限のチェック
         $commentOwnerId = $comment->user_id;
         $user = $request->user();
-        if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
+        if (! $user->isAdmin() && $user->id !== $commentOwnerId) {
             return redirect()
                 ->route('home');
         }
@@ -123,7 +124,7 @@ class CommentController extends Controller
         // アクションの権限チェック
         $commentOwnerId = $comment->user_id;
         $user = $request->user();
-        if (!$user->isAdmin() && $user->id !== $commentOwnerId) {
+        if (! $user->isAdmin() && $user->id !== $commentOwnerId) {
             return redirect()
                 ->route('home');
         }
@@ -138,6 +139,7 @@ class CommentController extends Controller
         );
 
         $bookId = $comment->book->id;
+
         return redirect()
             ->route('books.detail', ['book' => $bookId])
             ->with('success', 'コメントを削除しました');

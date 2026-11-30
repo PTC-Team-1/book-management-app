@@ -37,7 +37,7 @@ class CoverImageStorageService
             throw new CoverImageDownloadException('書籍画像の形式が正しくありません。');
         }
 
-        $path = 'books/' . Str::uuid() . ".{$extension}";
+        $path = 'books/'.Str::uuid().".{$extension}";
         Storage::disk('public')->put($path, $contents);
 
         return $path;
@@ -115,17 +115,17 @@ class CoverImageStorageService
             throw new CoverImageDownloadException('書籍画像のリダイレクト先が正しくありません。');
         }
 
-        $authority = $parts['scheme'] . '://' . $parts['host'];
+        $authority = $parts['scheme'].'://'.$parts['host'];
         if (isset($parts['port'])) {
-            $authority .= ':' . $parts['port'];
+            $authority .= ':'.$parts['port'];
         }
 
         if (str_starts_with($location, '/')) {
-            return $authority . $location;
+            return $authority.$location;
         }
 
         $path = $parts['path'] ?? '/';
 
-        return $authority . rtrim(dirname($path), '/') . '/' . $location;
+        return $authority.rtrim(dirname($path), '/').'/'.$location;
     }
 }

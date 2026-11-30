@@ -8,12 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-
 #[Fillable('title', 'author', 'publisher', 'published_date', 'isbn', 'normalized_isbn', 'description', 'cover_image_path', 'status', 'category_id')]
 class Book extends Model
 {
     public const STATUS_AVAILABLE = 'available';
+
     public const STATUS_RESERVED = 'reserved';
+
     public const STATUS_RENTED = 'rented';
 
     public function comments(): HasMany
@@ -61,7 +62,7 @@ class Book extends Model
         // 貸出申請状態
         $hasRentalRequest = $this->bookRentalRequests()->active()->exists();
 
-        return $isRentalAvailable && !$hasRentalRequest;
+        return $isRentalAvailable && ! $hasRentalRequest;
     }
 
     public function scopeSearch(Builder $query, string $keyword): Builder

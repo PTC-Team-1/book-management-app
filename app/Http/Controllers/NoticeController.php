@@ -17,7 +17,7 @@ class NoticeController extends Controller
             ->paginate(10);
 
         return view('notices.index', [
-            'notices' => $notices
+            'notices' => $notices,
         ]);
     }
 
@@ -28,15 +28,16 @@ class NoticeController extends Controller
             $notice->read_at = now();
             $notice->save();
         }
+
         return view('notices.show', [
-            'notice' => $notice
+            'notice' => $notice,
         ]);
     }
 
     public function edit(Notice $notice)
     {
         return view('notices.edit', [
-            'notice' => $notice
+            'notice' => $notice,
         ]);
     }
 

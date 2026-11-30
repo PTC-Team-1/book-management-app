@@ -2,8 +2,8 @@
 
 namespace Tests\Unit;
 
-use App\Services\CoverImageStorageService;
 use App\Exceptions\CoverImageDownloadException;
+use App\Services\CoverImageStorageService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;

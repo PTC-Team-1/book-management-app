@@ -15,7 +15,7 @@ class OpenBdLookupService implements BookMetadataProvider
     {
         $response = Http::withOptions([
             'proxy' => [
-                'http'  => config('services.openbd.proxy'),
+                'http' => config('services.openbd.proxy'),
                 'https' => config('services.openbd.proxy'),
             ],
             'timeout' => config('services.openbd.timeout'),
@@ -66,7 +66,7 @@ class OpenBdLookupService implements BookMetadataProvider
         }
 
         if (preg_match('/\A(\d{4})(\d{2})(\d{2})\z/', $publishedDate, $matches)) {
-            $publishedDate = $matches[1] . '-' . $matches[2] . '-' . $matches[3];
+            $publishedDate = $matches[1].'-'.$matches[2].'-'.$matches[3];
         }
 
         if (

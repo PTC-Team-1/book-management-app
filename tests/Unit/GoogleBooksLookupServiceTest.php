@@ -2,8 +2,8 @@
 
 namespace Tests\Unit;
 
-use App\Services\GoogleBooksLookupService;
 use App\Services\BookMetadataLookupService;
+use App\Services\GoogleBooksLookupService;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 

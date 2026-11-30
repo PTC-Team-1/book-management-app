@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Book;
+use App\Models\BookRentalRequest;
 use App\Models\Category;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,5 +32,29 @@ class AdminBookDeletionTest extends TestCase
         $response->assertOk();
         $this->assertDatabaseMissing('books', ['id' => $book->id]);
         Storage::disk('public')->assertMissing($coverPath);
+    }
+
+    public function test_a_book_with_rental_history_cannot_be_deleted(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $requester = User::factory()->create(['role' => User::ROLE_GENERAL]);
+        $category = Category::query()->create(['name' => '技術書']);
+        $book = Book::query()->create([
+            'title' => '貸出履歴のある書籍',
+            'category_id' => $category->id,
+        ]);
+        BookRentalRequest::query()->create([
+            'book_id' => $book->id,
+            'user_id' => $requester->id,
+            'status' => BookRentalRequest::STATUS_RETURNED,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.books.erase', $book))
+            ->post(route('admin.books.destroy', $book))
+            ->assertRedirect(route('admin.books.erase', $book))
+            ->assertSessionHasErrors(['book' => '貸出申請または貸出履歴がある書籍は削除できません。']);
+
+        $this->assertDatabaseHas('books', ['id' => $book->id]);
     }
 }
