@@ -48,11 +48,17 @@ class CoverImageStorageService
      */
     private function fetchImage(string $url): Response
     {
+        $options = ['allow_redirects' => false];
+        $proxy = config('services.book_cover.proxy');
+        if (is_string($proxy) && $proxy !== '') {
+            $options['proxy'] = $proxy;
+        }
+
         for ($redirects = 0; $redirects <= 3; $redirects++) {
             $this->ensureAllowedUrl($url);
 
             try {
-                $response = Http::withOptions(['allow_redirects' => false])
+                $response = Http::withOptions($options)
                     ->timeout(config('services.book_cover.timeout'))
                     ->get($url);
             } catch (ConnectionException) {

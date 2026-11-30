@@ -28,11 +28,11 @@
 
                 <a href="{{ route('home') }}"
                    class="navbar-brand d-flex align-items-center gap-1 fw-bold fs-5 mb-0">
-                    <img src="/images/syrms-emblem-hex.png"
+                    <img src="{{ asset('images/syrms-emblem-hex.png') }}"
                          alt=""
                          class="brand-mark">
                     <span class="brand-title">
-                        <img src="/images/syrms-wordmark.png"
+                        <img src="{{ asset('images/syrms-wordmark.png') }}"
                              alt="SYRMS CORPORATION"
                              class="brand-wordmark">
                         <span class="brand-section">書籍管理システム</span>
@@ -146,7 +146,7 @@
     <footer class="app-footer mt-auto">
         <div class="container py-3 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
             <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
-                <img src="/images/syrms-wordmark.png"
+                <img src="{{ asset('images/syrms-wordmark.png') }}"
                      alt="SYRMS CORPORATION"
                      class="footer-wordmark-image">
                 <span class="footer-product">書籍管理システム</span>

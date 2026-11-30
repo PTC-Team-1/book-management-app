@@ -10,10 +10,10 @@
             <section class="auth-brand-panel" aria-label="書籍管理システム">
                 <div class="auth-product-heading">
                     <div class="auth-company-brand">
-                        <img src="/images/syrms-emblem-hex.png"
+                        <img src="{{ asset('images/syrms-emblem-hex.png') }}"
                              alt=""
                              class="auth-company-symbol">
-                        <img src="/images/syrms-wordmark.png"
+                        <img src="{{ asset('images/syrms-wordmark.png') }}"
                              alt="SYRMS CORPORATION"
                              class="auth-company-logo">
                     </div>

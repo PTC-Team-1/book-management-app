@@ -13,18 +13,39 @@ class BookReturnBatchTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_an_admin_can_return_a_rented_book(): void
+    public function test_a_single_return_shows_the_book_title_in_the_message(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
         $book = $this->createBook(Book::STATUS_RENTED);
 
-        $response = $this->actingAs($admin)->post(route('admin.books.rentals.return.batch-store'), [
-            'isbns' => ['978-1234567890'],
+        $this->actingAs($admin)
+            ->followingRedirects()
+            ->post(route('admin.books.rentals.return.batch-store'), ['isbns' => [$book->isbn]])
+            ->assertOk()
+            ->assertSee('「返却対象書籍」を返却しました。');
+    }
+
+    public function test_an_admin_can_return_multiple_books_and_see_their_titles(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $book = $this->createBook(Book::STATUS_RENTED);
+        $secondBook = $book->replicate()->fill([
+            'title' => 'もう一冊の書籍',
+            'isbn' => '9781234567891',
         ]);
+        $secondBook->save();
+
+        $response = $this->actingAs($admin)
+            ->followingRedirects()
+            ->post(route('admin.books.rentals.return.batch-store'), [
+                'isbns' => ['978-1234567890', $secondBook->isbn],
+            ]);
 
         $response
-            ->assertRedirect(route('admin.books.rentals.return.index'))
-            ->assertSessionHas('status', '1冊を返却しました。');
+            ->assertOk()
+            ->assertViewIs('book-rentals.index')
+            ->assertSee('2冊を返却しました。')
+            ->assertSeeInOrder(['<li>返却対象書籍</li>', '<li>もう一冊の書籍</li>'], false);
         $this->assertDatabaseHas('books', [
             'id' => $book->id,
             'status' => Book::STATUS_AVAILABLE,

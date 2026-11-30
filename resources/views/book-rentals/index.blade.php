@@ -11,6 +11,19 @@
         </p>
     </div>
 
+    @if (session('status'))
+        <div class="alert alert-success mb-4" role="alert">
+            {{ session('status') }}
+            @if (count(session('returned_book_titles', [])) > 1)
+                <ul class="mb-0 mt-2">
+                    @foreach (session('returned_book_titles') as $title)
+                        <li>{{ $title }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    @endif
+
     <div class="tab-content">
         <div
             class="tab-pane fade show active"
@@ -28,6 +41,7 @@
                             id="return-batch-isbn"
                             placeholder="バーコードリーダーで読み取ってください"
                             autocomplete="off"
+                            autoFocus
                         >
                         <button type="button" class="btn btn-primary" id="add-return-isbn">
                             ISBNを追加

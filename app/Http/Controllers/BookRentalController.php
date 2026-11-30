@@ -71,15 +71,19 @@ class BookRentalController extends Controller
                 );
             }
 
-            return ['count' => count($targets)];
+            return ['titles' => array_map(fn (array $target) => $target[0]->title, $targets)];
         });
 
         if (isset($result['error'])) {
             return back()->withErrors($result['error'])->withInput();
         }
 
+        $titles = $result['titles'];
+        $count = count($titles);
+
         return redirect()->route('admin.books.rentals.lend.index')
-            ->with('status', $result['count'].'冊を貸し出しました。');
+            ->with('status', $count === 1 ? "「{$titles[0]}」を貸し出しました。" : "{$count}冊を貸し出しました。")
+            ->with('lent_book_titles', $titles);
     }
 
     public function returnBatch(Request $request, ActivityLogger $activityLogger): RedirectResponse
@@ -128,7 +132,7 @@ class BookRentalController extends Controller
                 );
             }
 
-            return ['count' => count($targetBooks)];
+            return ['titles' => array_map(fn (Book $book) => $book->title, $targetBooks)];
         });
 
         if (isset($result['error'])) {
@@ -137,9 +141,13 @@ class BookRentalController extends Controller
                 ->withInput();
         }
 
+        $titles = $result['titles'];
+        $count = count($titles);
+
         return redirect()
             ->route('admin.books.rentals.return.index')
-            ->with('status', $result['count'].'冊を返却しました。');
+            ->with('status', $count === 1 ? "「{$titles[0]}」を返却しました。" : "{$count}冊を返却しました。")
+            ->with('returned_book_titles', $titles);
     }
 
     private function validateIsbns(Request $request, string $action): array

@@ -215,6 +215,8 @@
                             accept="image/jpeg,image/png,image/webp"
                         >
 
+                        @include('partials.cover-image-preview')
+
                         <div class="form-text">
                             JPEG、PNG、WebP形式の画像をアップロードできます。
                         </div>

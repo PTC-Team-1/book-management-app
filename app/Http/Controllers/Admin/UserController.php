@@ -108,7 +108,7 @@ class UserController extends Controller
             ->orderByDesc('id')
             ->limit(10)
             ->get(['id', 'name', 'email', 'role'])
-            ->map(fn (User $user) => [
+            ->map(fn(User $user) => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
@@ -211,47 +211,29 @@ class UserController extends Controller
         ]);
 
         $actor = $request->user();
+        $user = User::find($validatedData['id']);
 
-        $result = DB::transaction(function () use ($validatedData, $actor, $activityLogger): array {
-            $adminUsers = User::query()
-                ->where('role', User::ROLE_ADMIN)
-                ->lockForUpdate()
-                ->get();
-            $user = User::query()
-                ->whereKey($validatedData['id'])
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ($user->is($actor)) {
-                return ['error' => '自分自身を削除することはできません。'];
-            }
-
-            if ($user->role === User::ROLE_ADMIN && $adminUsers->count() <= 1) {
-                return ['error' => '最後の管理者を削除することはできません。'];
-            }
-
-            if ($user->bookRentalRequests()->exists()) {
-                return ['error' => '貸出申請または貸出履歴がある社員は削除できません。'];
-            }
-
-            $user->delete();
-
-            $activityLogger->record(
-                $actor,
-                ActivityLog::ACTION_DELETED,
-                ActivityLog::SUBJECT_USER,
-                $user->id,
-            );
-
-            return ['user' => $user];
-        });
-
-        if (isset($result['error'])) {
-            return back()->withErrors(['id' => $result['error']]);
+        if ($user->is($actor)) {
+            return redirect()->route('admin.users.edit')
+                ->withErrors(['id' => '自分自身を削除することはできません。']);
         }
 
+        if ($user->role === User::ROLE_ADMIN && User::query()->where('role', User::ROLE_ADMIN)->count() <= 1) {
+            return redirect()->route('admin.users.edit')
+                ->withErrors(['id' => '最後の管理者を削除することはできません。']);
+        }
+
+        $user->delete();
+
+        $activityLogger->record(
+            $actor,
+            ActivityLog::ACTION_DELETED,
+            ActivityLog::SUBJECT_USER,
+            $user->id,
+        );
+
         $data = [
-            'user' => $result['user'],
+            'user' => $user,
         ];
 
         return view('users.delete', $data);
