@@ -321,10 +321,16 @@ class BookController extends Controller
             throw $exception;
         }
 
+        $firstBookTitle = $validatedData['books'][0]['title'];
+        $additionalBookCount = count($validatedData['books']) - 1;
+        $statusMessage = $additionalBookCount > 0
+            ? "「{$firstBookTitle}」と、ほか{$additionalBookCount}冊を登録しました。"
+            : "「{$firstBookTitle}」を登録しました。";
+
         return redirect()
             ->route('admin.books.create')
             ->with('active_tab', 'batch')
-            ->with('status', count($validatedData['books']).'冊を登録しました。');
+            ->with('status', $statusMessage);
     }
 
     public function edit(Request $request)
@@ -365,12 +371,12 @@ class BookController extends Controller
         $title = trim($validatedData['title'] ?? '');
 
         $books = Book::query()
-            ->when($title !== '', fn($query) => $query->where('title', 'like', "%{$title}%"))
+            ->when($title !== '', fn ($query) => $query->where('title', 'like', "%{$title}%"))
             ->latest()
             ->orderByDesc('id')
             ->limit(10)
             ->get(['id', 'title', 'author', 'isbn'])
-            ->map(fn(Book $book) => [
+            ->map(fn (Book $book) => [
                 'id' => $book->id,
                 'title' => $book->title,
                 'author' => $book->author,
