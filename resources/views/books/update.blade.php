@@ -17,7 +17,7 @@
     <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
         <i class="bi bi-check-circle-fill"></i>
         <div>
-            書籍情報を正常に更新しました。
+            書籍情報を更新しました。
         </div>
     </div>
 

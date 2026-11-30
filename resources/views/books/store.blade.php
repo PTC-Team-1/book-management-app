@@ -14,7 +14,7 @@
     <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
         <i class="bi bi-check-circle-fill"></i>
         <div>
-            「{{ $book->title }}」を正常に登録しました。
+            「{{ $book->title }}」を登録しました。
         </div>
     </div>
 
