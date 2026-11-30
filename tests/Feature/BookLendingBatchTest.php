@@ -28,7 +28,7 @@ class BookLendingBatchTest extends TestCase
         $this->actingAs($admin)->post(route('admin.books.rentals.lend.batch-store'), [
             'isbns' => ['978-1234567890'],
         ])->assertRedirect(route('admin.books.rentals.lend.index'))
-            ->assertSessionHas('status', '1冊を貸し出しました。');
+            ->assertSessionHas('status', '「貸出確定対象書籍」を貸し出しました。');
 
         $this->assertDatabaseHas('books', ['id' => $book->id, 'status' => Book::STATUS_RENTED]);
         $this->assertDatabaseHas('book_rental_requests', [
