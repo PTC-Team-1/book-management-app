@@ -41,6 +41,7 @@
                             id="return-batch-isbn"
                             placeholder="バーコードリーダーで読み取ってください"
                             autocomplete="off"
+                            autoFocus
                         >
                         <button type="button" class="btn btn-primary" id="add-return-isbn">
                             ISBNを追加
