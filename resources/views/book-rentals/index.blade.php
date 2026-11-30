@@ -308,9 +308,31 @@
                 processPendingLookups();
             };
 
+
+            let autoScanTimer = null;
+            const clearAutoScanTimer = () => {
+                if (autoScanTimer !== null) {
+                    clearTimeout(autoScanTimer);
+                    autoScanTimer = null;
+                }
+            };
+
+            isbnInput.addEventListener('input', () => {
+                clearAutoScanTimer();
+                const normalized = isbnInput.value.replace(/[\s-]+/g, '').trim().toUpperCase();
+                if (/^(?:\d{13}|\d{9}[\dX])$/.test(normalized)) {
+                    autoScanTimer = setTimeout(() => {
+                        autoScanTimer = null;
+                        addScannedIsbn();
+                    }, 250);
+                }
+            });
+
             isbnInput.addEventListener('keydown', (event) => {
+
                 if (event.key === 'Enter') {
                     event.preventDefault();
+                    clearAutoScanTimer();
                     addScannedIsbn();
                 }
             });
