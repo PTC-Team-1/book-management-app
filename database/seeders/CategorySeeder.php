@@ -30,7 +30,7 @@ class CategorySeeder extends Seeder
         $now = now();
 
         $rows = array_map(
-            fn(string $name) => [
+            fn (string $name) => [
                 'name' => $name,
                 'created_at' => $now,
                 'updated_at' => $now,

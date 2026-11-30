@@ -26,7 +26,7 @@ class HomeController extends Controller
             ->latest()
             ->take(3)
             ->get()
-            ->map(static fn(Book $book): array => [
+            ->map(static fn (Book $book): array => [
                 'type' => 'book',
                 'id' => $book->id,
                 'title' => $book->title,
@@ -36,7 +36,7 @@ class HomeController extends Controller
             ->latest()
             ->take(3)
             ->get(['id', 'title', 'created_at'])
-            ->map(static fn(Announcement $announcement): array => [
+            ->map(static fn (Announcement $announcement): array => [
                 'type' => 'announcement',
                 'id' => $announcement->id,
                 'title' => $announcement->title,
@@ -54,6 +54,7 @@ class HomeController extends Controller
             'hasUnreadNotices' => $hasUnreadNotices,
             'news' => $news,
         ];
+
         return view('index', $data);
     }
 

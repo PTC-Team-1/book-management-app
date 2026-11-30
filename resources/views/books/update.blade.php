@@ -17,7 +17,7 @@
     <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
         <i class="bi bi-check-circle-fill"></i>
         <div>
-            書籍情報を正常に更新しました。
+            書籍情報を更新しました。
         </div>
     </div>
 
@@ -41,7 +41,7 @@
                                 src="{{ asset('storage/' . $book->cover_image_path) }}"
                                 alt="{{ $book->title }}"
                                 class="w-100 h-100"
-                                style="object-fit: contain;"
+                                style="object-fit: cover;"
                             >
                         @else
                             <div class="book-thumbnail-placeholder d-flex justify-content-center align-items-center bg-light text-secondary w-100 h-100">

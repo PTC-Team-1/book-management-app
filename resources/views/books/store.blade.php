@@ -14,7 +14,7 @@
     <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
         <i class="bi bi-check-circle-fill"></i>
         <div>
-            「{{ $book->title }}」を正常に登録しました。
+            「{{ $book->title }}」を登録しました。
         </div>
     </div>
 
@@ -36,7 +36,7 @@
                                 src="{{ asset('storage/' . $book->cover_image_path) }}"
                                 alt="{{ $book->title }}"
                                 class="w-100 h-100"
-                                style="object-fit: contain;"
+                                style="object-fit: cover;"
                             >
                         @else
                             <div class="book-thumbnail-placeholder d-flex justify-content-center align-items-center bg-light text-secondary w-100 h-100">

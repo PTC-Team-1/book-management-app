@@ -12,6 +12,10 @@
         </p>
     </div>
 
+    @if ($errors->any())
+        <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
+    @endif
+
         <!-- 削除確認カード -->
         <div class="card border-0 shadow-sm">
 

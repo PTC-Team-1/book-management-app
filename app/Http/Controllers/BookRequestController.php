@@ -22,10 +22,10 @@ class BookRequestController extends Controller
         $bookRequests = BookRequest::query()
             ->withCount('likes')
             ->withExists([
-                'likes as liked_by_me' => fn(Builder $query) => $query
+                'likes as liked_by_me' => fn (Builder $query) => $query
                     ->where('user_id', $request->user()->id),
             ])
-            ->when($selectedStatus, fn(Builder $query) => $query->where('status', $selectedStatus))
+            ->when($selectedStatus, fn (Builder $query) => $query->where('status', $selectedStatus))
             ->latest()
             ->paginate(10)
             ->withQueryString();

@@ -34,7 +34,7 @@ class BookRequestStatusFilterTest extends TestCase
             ->getJson(route('book-requests.index', ['status' => BookRequest::STATUS_REVIEWING]))
             ->assertOk()
             ->assertJsonPath('total', 1)
-            ->assertJsonPath('html', fn(string $html) => str_contains($html, '検討中のリクエスト'));
+            ->assertJsonPath('html', fn (string $html) => str_contains($html, '検討中のリクエスト'));
     }
 
     private function createBookRequest(User $user, string $title, string $status): void

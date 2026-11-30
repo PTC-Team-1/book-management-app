@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
-use App\Models\BookRentalRequest;
 use Illuminate\Http\Request;
 
 class BookController extends Controller
@@ -29,14 +28,14 @@ class BookController extends Controller
     public function search(Request $request)
     {
         $validatedData = $request->validate([
-            'q' => ['required', 'string']
+            'q' => ['required', 'string'],
         ]);
 
         $books = Book::search($validatedData['q'])->latest()->get();
 
         $data = [
             'books' => $books,
-            'keyword' => $validatedData['q']
+            'keyword' => $validatedData['q'],
         ];
 
         return view('books.search', $data);

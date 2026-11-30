@@ -54,4 +54,22 @@ class AdminUserUpdateTest extends TestCase
             ->assertRedirect(route('admin.users.edit', ['id' => $user->id]))
             ->assertSessionHasErrors(['email' => 'このメールアドレスはすでに登録されています。']);
     }
+
+    public function test_the_last_admin_cannot_be_changed_to_a_general_user(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.users.edit', ['id' => $admin->id]))
+            ->post(route('admin.users.update'), [
+                'id' => $admin->id,
+                'name' => $admin->name,
+                'email' => $admin->email,
+                'role' => User::ROLE_GENERAL,
+            ])
+            ->assertRedirect(route('admin.users.edit', ['id' => $admin->id]))
+            ->assertSessionHasErrors(['role' => '最後の管理者を一般社員へ変更することはできません。']);
+
+        $this->assertDatabaseHas('users', ['id' => $admin->id, 'role' => User::ROLE_ADMIN]);
+    }
 }

@@ -361,7 +361,9 @@
 
             if (!response.ok) {
                 const error = new Error(result.message || '書籍情報を取得できませんでした。');
-                error.keepInQueue = response.status !== 409;
+                // 未登録ISBN・書誌情報なしの場合は、入力途中の空行を一覧に残さない。
+                // 手入力で登録する場合は個別登録タブを利用する。
+                error.keepInQueue = ![404, 409].includes(response.status);
                 throw error;
             }
 

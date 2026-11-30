@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('activity_logs', function (Blueprint $table) {
             $table->id();
-            
-            // ユーザー削除後用のuser_idを保存するカラム 
+
+            // ユーザー削除後用のuser_idを保存するカラム
             $table->unsignedBigInteger('actor_user_id');
             $table->string('actor_name');
             $table->string('action', 20);

@@ -21,6 +21,7 @@ class NoticeCreationTest extends TestCase
         $category = Category::query()->create(['name' => '技術書']);
         $book = new Book;
         $book->title = '承認対象書籍';
+        $book->isbn = '9781234567890';
         $book->category_id = $category->id;
         $book->save();
         $rentalRequest = new BookRentalRequest;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\admin;
+namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
@@ -74,7 +74,7 @@ class UserController extends Controller
             ->latest()
             ->paginate(10);
         $data = [
-            'users' => $users
+            'users' => $users,
         ];
 
         return view('users.edit', $data);
@@ -139,19 +139,47 @@ class UserController extends Controller
             'role.in' => '権限の値が正しくありません。',
         ]);
 
-        $user = User::find($validatedData['id']);
-        $user->name = $validatedData['name'];
-        $user->email = $validatedData['email'];
-        $user->role = $validatedData['role'];
+        $result = DB::transaction(function () use ($validatedData, $request, $activityLogger): array {
+            $adminUsers = User::query()
+                ->where('role', User::ROLE_ADMIN)
+                ->lockForUpdate()
+                ->get();
+            $user = User::query()
+                ->whereKey($validatedData['id'])
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $user->save();
+            if (
+                $user->role === User::ROLE_ADMIN
+                && $validatedData['role'] !== User::ROLE_ADMIN
+                && $adminUsers->count() <= 1
+            ) {
+                return ['error' => '最後の管理者を一般社員へ変更することはできません。'];
+            }
 
-        $activityLogger->record(
-            $request->user(),
-            ActivityLog::ACTION_UPDATED,
-            ActivityLog::SUBJECT_USER,
-            $user->id,
-        );
+            $user->update([
+                'name' => $validatedData['name'],
+                'email' => $validatedData['email'],
+                'role' => $validatedData['role'],
+            ]);
+
+            $activityLogger->record(
+                $request->user(),
+                ActivityLog::ACTION_UPDATED,
+                ActivityLog::SUBJECT_USER,
+                $user->id,
+            );
+
+            return ['user' => $user];
+        });
+
+        if (isset($result['error'])) {
+            return back()
+                ->withErrors(['role' => $result['error']])
+                ->withInput();
+        }
+
+        $user = $result['user'];
 
         $data = [
             'user' => $user,
@@ -170,8 +198,9 @@ class UserController extends Controller
         $userId = $request->input('id');
         $userData = User::find($userId);
         $data = [
-            'user' => $userData
+            'user' => $userData,
         ];
+
         return view('users.erase', $data);
     }
 
@@ -181,34 +210,24 @@ class UserController extends Controller
             'id' => 'required | exists:users,id',
         ]);
 
-        $user = User::findOrFail($validatedData['id']);
         $actor = $request->user();
+        return DB::transaction(function () use ($validatedData, $actor, $activityLogger) {
+            $admins = User::where('role', User::ROLE_ADMIN)->lockForUpdate()->get();
+            $user = User::whereKey($validatedData['id'])->lockForUpdate()->firstOrFail();
+            $error = match (true) {
+                $user->is($actor) => '自分自身を削除することはできません。',
+                $user->role === User::ROLE_ADMIN && $admins->count() <= 1 => '最後の管理者を削除することはできません。',
+                $user->bookRentalRequests()->exists() => '貸出申請または貸出履歴がある社員は削除できません。',
+                default => null,
+            };
+            if ($error !== null) {
+                return redirect()->route('admin.users.edit')->withErrors(['id' => $error]);
+            }
 
-        if ($user->is($actor)) {
-            return redirect()->route('admin.users.edit')
-                ->withErrors(['id' => '自分自身を削除することはできません。']);
-        }
-
-        if ($user->role === User::ROLE_ADMIN && User::query()->where('role', User::ROLE_ADMIN)->count() <= 1) {
-            return redirect()->route('admin.users.edit')
-                ->withErrors(['id' => '最後の管理者を削除することはできません。']);
-        }
-
-        DB::transaction(function () use ($user, $actor, $activityLogger): void {
             $user->delete();
+            $activityLogger->record($actor, ActivityLog::ACTION_DELETED, ActivityLog::SUBJECT_USER, $user->id);
 
-            $activityLogger->record(
-                $actor,
-                ActivityLog::ACTION_DELETED,
-                ActivityLog::SUBJECT_USER,
-                $user->id,
-            );
+            return view('users.delete', ['user' => $user]);
         });
-
-        $data = [
-            'user' => $user
-        ];
-
-        return view('users.delete', $data);
     }
 }

@@ -163,8 +163,11 @@
                             item.state = 'ready';
                         } catch (error) {
                             item.error = error instanceof Error ? error.message : '貸出対象を確認できませんでした。';
-                            queue.splice(queue.indexOf(item), 1);
-                            setStatus(item.error, true);
+                            const index = queue.indexOf(item);
+                            if (index !== -1) {
+                                queue.splice(index, 1);
+                                setStatus(item.error, true);
+                            }
                         }
                         render();
                     }
@@ -208,7 +211,7 @@
                     autoScanTimer = setTimeout(() => {
                         autoScanTimer = null;
                         addIsbn();
-                    }, 80);
+                    }, 500);
                 }
             });
 

@@ -8,12 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-
 #[Fillable('title', 'author', 'publisher', 'published_date', 'isbn', 'normalized_isbn', 'description', 'cover_image_path', 'status', 'category_id')]
 class Book extends Model
 {
     public const STATUS_AVAILABLE = 'available';
+
     public const STATUS_RESERVED = 'reserved';
+
     public const STATUS_RENTED = 'rented';
 
     public function comments(): HasMany
@@ -54,14 +55,22 @@ class Book extends Model
         });
     }
 
+    public function hasLendableIsbn(): bool
+    {
+        return preg_match('/\A(?:\d{13}|\d{9}[\dX])\z/', $this->normalized_isbn ?? '') === 1;
+    }
+
     public function canRequestBook(): bool
     {
+        if (! $this->hasLendableIsbn()) {
+            return false;
+        }
         // 貸出状態
         $isRentalAvailable = $this->isAvailable();
         // 貸出申請状態
         $hasRentalRequest = $this->bookRentalRequests()->active()->exists();
 
-        return $isRentalAvailable && !$hasRentalRequest;
+        return $isRentalAvailable && ! $hasRentalRequest;
     }
 
     public function scopeSearch(Builder $query, string $keyword): Builder

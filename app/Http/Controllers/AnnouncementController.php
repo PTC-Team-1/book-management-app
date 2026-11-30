@@ -15,7 +15,7 @@ class AnnouncementController extends Controller
             ->latest()
             ->paginate(10);
         $data = [
-            'announcements' => $announcements
+            'announcements' => $announcements,
         ];
 
         return view('announcements.index', $data);

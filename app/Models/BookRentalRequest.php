@@ -10,9 +10,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class BookRentalRequest extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_APPROVED = 'approved';
+
     public const STATUS_LENT = 'lent';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_RETURNED = 'returned';
 
     public function book(): BelongsTo

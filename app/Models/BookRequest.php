@@ -11,8 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class BookRequest extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_REVIEWING = 'reviewing';
+
     public const STATUS_PURCHASED = 'purchased';
+
     public const STATUS_DECLINED = 'declined';
 
     public const STATUSES = [

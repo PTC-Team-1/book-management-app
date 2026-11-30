@@ -13,7 +13,7 @@
     </div>
 
     <div class="alert alert-success" role="alert">
-        社員情報を正常に削除しました。
+        社員情報を削除しました。
     </div>
 
     <div class="card border-0 shadow-sm">

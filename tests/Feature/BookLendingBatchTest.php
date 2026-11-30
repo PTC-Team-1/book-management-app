@@ -53,6 +53,33 @@ class BookLendingBatchTest extends TestCase
             ->assertSessionHasErrors(['isbns.0' => '「貸出確定対象書籍」は貸出準備中ではありません。']);
     }
 
+    public function test_lending_by_id_is_rejected_and_existing_loans_can_be_returned_by_id(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $requester = User::factory()->create(['role' => User::ROLE_GENERAL]);
+        $book = $this->createBook(Book::STATUS_RESERVED);
+        $book->update(['isbn' => null]);
+        $loan = BookRentalRequest::create([
+            'book_id' => $book->id,
+            'user_id' => $requester->id,
+            'status' => BookRentalRequest::STATUS_APPROVED,
+        ]);
+
+        $this->actingAs($admin);
+        $this->get(route('admin.books.rentals.lend.index'))->assertOk()->assertDontSee('name="book_id"', false);
+        $this->post(route('admin.books.rentals.lend.batch-store'), ['book_id' => $book->id])
+            ->assertSessionHasErrors(['isbns']);
+        $this->assertSame(Book::STATUS_RESERVED, $book->fresh()->status);
+
+        $book->update(['status' => Book::STATUS_RENTED]);
+        $loan->update(['status' => BookRentalRequest::STATUS_LENT]);
+        $this->post(route('admin.books.rentals.return.batch-store'), ['book_id' => $book->id])
+            ->assertSessionHasNoErrors()->assertRedirect(route('admin.books.rentals.return.index'));
+
+        $this->assertSame(Book::STATUS_AVAILABLE, $book->fresh()->status);
+        $this->assertSame(BookRentalRequest::STATUS_RETURNED, $loan->fresh()->status);
+    }
+
     private function createBook(string $status): Book
     {
         $category = Category::query()->firstOrCreate(['name' => '技術書']);
