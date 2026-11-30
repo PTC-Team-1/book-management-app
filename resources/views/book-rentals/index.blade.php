@@ -263,6 +263,7 @@
             };
 
             const addScannedIsbn = () => {
+                clearAutoScanTimer();
                 const isbn = isbnInput.value.replace(/[\s-]+/g, '').trim().toUpperCase();
 
                 if (!isbn) {
@@ -324,7 +325,7 @@
                     autoScanTimer = setTimeout(() => {
                         autoScanTimer = null;
                         addScannedIsbn();
-                    }, 250);
+                    }, 500);
                 }
             });
 

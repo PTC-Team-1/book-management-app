@@ -208,7 +208,7 @@
                     autoScanTimer = setTimeout(() => {
                         autoScanTimer = null;
                         addIsbn();
-                    }, 250);
+                    }, 500);
                 }
             });
 
