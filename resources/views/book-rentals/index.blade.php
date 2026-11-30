@@ -101,8 +101,6 @@
         </div>
     </div>
 
-    @include('partials.rental-by-id', ['action' => '返却', 'url' => route('admin.books.rentals.return.batch-store')])
-
     <script>
         (() => {
             const maxBooks = 10;
