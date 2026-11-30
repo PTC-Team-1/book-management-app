@@ -15,7 +15,7 @@ class BookRentalController extends Controller
 {
     public function index()
     {
-        return view('book-rentals.index');
+        return view('book-rentals.index', ['candidates' => $this->candidates(Book::STATUS_RENTED)]);
     }
 
     public function lendIndex()
@@ -23,21 +23,26 @@ class BookRentalController extends Controller
         return view('book-rentals.lend');
     }
 
+    private function candidates(string $status)
+    {
+        return Book::where('status', $status)->orderBy('title')->get(['id', 'title']);
+    }
+
     public function lendBatch(
         Request $request,
         ActivityLogger $activityLogger,
         NoticeService $noticeService,
     ): RedirectResponse {
-        $validatedData = $this->validateIsbns($request, '貸出する書籍');
+        $identifiers = $this->validateIsbns($request, '貸出する書籍');
 
-        $result = DB::transaction(function () use ($validatedData, $request, $activityLogger, $noticeService): array {
-            $booksByIsbn = Book::query()
-                ->whereIn('normalized_isbn', $validatedData['isbns'])
+        $result = DB::transaction(function () use ($identifiers, $request, $activityLogger, $noticeService): array {
+            $books = Book::query()
+                ->whereIn('normalized_isbn', $identifiers)
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('normalized_isbn');
             $rentalRequests = BookRentalRequest::query()
-                ->whereIn('book_id', $booksByIsbn->pluck('id'))
+                ->whereIn('book_id', $books->pluck('id'))
                 ->where('status', BookRentalRequest::STATUS_APPROVED)
                 ->with('user')
                 ->lockForUpdate()
@@ -45,10 +50,10 @@ class BookRentalController extends Controller
                 ->keyBy('book_id');
             $targets = [];
 
-            foreach ($validatedData['isbns'] as $index => $isbn) {
-                $book = $booksByIsbn->get($isbn);
+            foreach ($identifiers as $index => $identifier) {
+                $book = $books->get($identifier);
                 if (! $book) {
-                    return ['error' => ["isbns.{$index}" => "ISBN「{$isbn}」の書籍が見つかりません。"]];
+                    return ['error' => ["isbns.{$index}" => "「{$identifier}」の書籍が見つかりません。"]];
                 }
                 if ($book->status !== Book::STATUS_RESERVED) {
                     return ['error' => ["isbns.{$index}" => "「{$book->title}」は貸出準備中ではありません。"]];
@@ -88,28 +93,28 @@ class BookRentalController extends Controller
 
     public function returnBatch(Request $request, ActivityLogger $activityLogger): RedirectResponse
     {
-        $validatedData = $this->validateIsbns($request, '返却する書籍');
+        [$column, $identifiers] = $this->validateIdentifiers($request, '返却する書籍');
 
-        $result = DB::transaction(function () use ($validatedData, $request, $activityLogger): array {
-            $booksByIsbn = Book::query()
-                ->whereIn('normalized_isbn', $validatedData['isbns'])
+        $result = DB::transaction(function () use ($column, $identifiers, $request, $activityLogger): array {
+            $books = Book::query()
+                ->whereIn($column, $identifiers)
                 ->lockForUpdate()
                 ->get()
-                ->keyBy('normalized_isbn');
+                ->keyBy($column);
 
             $targetBooks = [];
             $rentalRequests = BookRentalRequest::query()
-                ->whereIn('book_id', $booksByIsbn->pluck('id'))
+                ->whereIn('book_id', $books->pluck('id'))
                 ->where('status', BookRentalRequest::STATUS_LENT)
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('book_id');
 
-            foreach ($validatedData['isbns'] as $index => $isbn) {
-                $book = $booksByIsbn->get($isbn);
+            foreach ($identifiers as $index => $identifier) {
+                $book = $books->get($identifier);
 
                 if (! $book) {
-                    return ['error' => ["isbns.{$index}" => "ISBN「{$isbn}」の書籍が見つかりません。"]];
+                    return ['error' => ["isbns.{$index}" => "「{$identifier}」の書籍が見つかりません。"]];
                 }
 
                 if ($book->status !== Book::STATUS_RENTED) {
@@ -150,6 +155,20 @@ class BookRentalController extends Controller
             ->with('returned_book_titles', $titles);
     }
 
+    private function validateIdentifiers(Request $request, string $action): array
+    {
+        if ($request->has('book_id')) {
+            $data = $request->validate([
+                'book_id' => ['required', 'integer', 'min:1'],
+                'isbns' => ['prohibited'],
+            ]);
+
+            return ['id', [$data['book_id']]];
+        }
+
+        return ['normalized_isbn', $this->validateIsbns($request, $action)];
+    }
+
     private function validateIsbns(Request $request, string $action): array
     {
         $isbns = $request->input('isbns');
@@ -160,7 +179,8 @@ class BookRentalController extends Controller
             )]);
         }
 
-        return $request->validate([
+        $data = $request->validate([
+            'book_id' => ['prohibited'],
             'isbns' => ['required', 'array', 'min:1', 'max:10'],
             'isbns.*' => ['required', 'string', 'max:20', 'regex:/\A(?:\d{13}|\d{9}[\dX])\z/', 'distinct'],
         ], [
@@ -171,5 +191,7 @@ class BookRentalController extends Controller
             'isbns.*.regex' => 'ISBNの形式が正しくありません。',
             'isbns.*.distinct' => '同じISBNが一覧に複数あります。',
         ]);
+
+        return $data['isbns'];
     }
 }

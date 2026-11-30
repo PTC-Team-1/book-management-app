@@ -100,6 +100,8 @@
                             <span class="badge bg-warning text-dark">
                                 受取待ち
                             </span>
+                        @elseif (! $book->hasLendableIsbn() && Auth::user()->role === \App\Models\User::ROLE_GENERAL)
+                            <span class="small text-secondary">貸出にはISBNの登録が必要です。</span>
                         @elseif ($book->isAvailable() && Auth::user()->role === \App\Models\User::ROLE_GENERAL)
                             <span class="badge bg-warning text-dark">
                                 貸出申請中

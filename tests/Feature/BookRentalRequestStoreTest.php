@@ -58,6 +58,7 @@ class BookRentalRequestStoreTest extends TestCase
         $category = Category::query()->firstOrCreate(['name' => '技術書']);
         $book = new Book;
         $book->title = '貸出申請対象書籍';
+        $book->isbn = '9781234567890';
         $book->category_id = $category->id;
         $book->save();
 

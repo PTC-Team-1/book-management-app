@@ -37,18 +37,20 @@ class BookController extends Controller
 
     public function store(Request $request, ActivityLogger $activityLogger)
     {
-        $request->merge(['isbn' => Book::normalizeIsbn($request->input('isbn'))]);
+        if (is_string($request->input('isbn'))) {
+            $request->merge(['isbn' => Book::normalizeIsbn($request->input('isbn'))]);
+        }
 
         $validatedData = $request->validate([
             'title' => ['required', 'string', 'max:100'],
             'author' => ['nullable', 'string'],
             'publisher' => ['nullable', 'string'],
             'published_date' => ['nullable', 'date'],
-            'isbn' => ['nullable', 'string'],
+            'isbn' => ['nullable', 'string', 'regex:/\A(?:\d{13}|\d{9}[\dX])\z/'],
             'description' => ['nullable', 'string'],
             'cover_image' => ['nullable', 'image', 'max:2048'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-        ]);
+        ], ['isbn.regex' => 'ISBNは10桁または13桁で入力してください。']);
 
         if (! empty($validatedData['isbn'])) {
             $isbnExists = Book::query()
@@ -390,18 +392,20 @@ class BookController extends Controller
 
     public function update(Request $request, Book $book, ActivityLogger $activityLogger)
     {
-        $request->merge(['isbn' => Book::normalizeIsbn($request->input('isbn'))]);
+        if (is_string($request->input('isbn'))) {
+            $request->merge(['isbn' => Book::normalizeIsbn($request->input('isbn'))]);
+        }
 
         $validatedData = $request->validate([
             'title' => ['required', 'string', 'max:100'],
             'author' => ['nullable', 'string'],
             'publisher' => ['nullable', 'string'],
             'published_date' => ['nullable', 'date'],
-            'isbn' => ['nullable', 'string'],
+            'isbn' => ['nullable', 'string', 'regex:/\A(?:\d{13}|\d{9}[\dX])\z/'],
             'description' => ['nullable', 'string'],
             'cover_image' => ['nullable', 'image', 'max:2048'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-        ]);
+        ], ['isbn.regex' => 'ISBNは10桁または13桁で入力してください。']);
 
         if (! empty($validatedData['isbn'])) {
             $isbnExists = Book::query()
@@ -416,33 +420,42 @@ class BookController extends Controller
             }
         }
 
-        $cover_image_path = $book->cover_image_path;
+        $newPath = null;
         if ($request->hasFile('cover_image')) {
-            if ($book->cover_image_path) {
-                Storage::disk('public')->delete($book->cover_image_path);
+            $newPath = $request->file('cover_image')->store('books', 'public');
+            if (! $newPath) {
+                return back()->withErrors(['cover_image' => '表紙を保存できませんでした。'])->withInput();
             }
-
-            $cover_image_path = $request->file('cover_image')
-                ->store('books', 'public');
         }
 
-        $book->update([
-            'title' => $validatedData['title'],
-            'author' => $validatedData['author'] ?? null,
-            'publisher' => $validatedData['publisher'] ?? null,
-            'isbn' => $validatedData['isbn'] ?? null,
-            'published_date' => $validatedData['published_date'] ?? null,
-            'description' => $validatedData['description'] ?? null,
-            'cover_image_path' => $cover_image_path,
-            'category_id' => $validatedData['category_id'],
-        ]);
+        unset($validatedData['cover_image']);
+        $validatedData['isbn'] = $validatedData['isbn'] ?? null;
+        try {
+            [$book, $oldPath] = DB::transaction(function () use ($book, $validatedData, $newPath, $request, $activityLogger) {
+                $lockedBook = Book::whereKey($book->id)->lockForUpdate()->firstOrFail();
+                $oldPath = $lockedBook->cover_image_path;
+                if ($newPath !== null) {
+                    $lockedBook->cover_image_path = $newPath;
+                }
+                $lockedBook->update($validatedData);
+                $activityLogger->record($request->user(), ActivityLog::ACTION_UPDATED, ActivityLog::SUBJECT_BOOK, $lockedBook->id);
 
-        $activityLogger->record(
-            $request->user(),
-            ActivityLog::ACTION_UPDATED,
-            ActivityLog::SUBJECT_BOOK,
-            $book->id,
-        );
+                return [$lockedBook, $oldPath];
+            });
+        } catch (\Throwable $exception) {
+            if ($newPath !== null) {
+                Storage::disk('public')->delete($newPath);
+            }
+            if ($exception instanceof QueryException && $this->isUniqueConstraintViolation($exception)) {
+                return back()->withErrors(['isbn' => 'このISBNはすでに登録されています。'])->withInput();
+            }
+
+            throw $exception;
+        }
+
+        if ($newPath !== null && $oldPath) {
+            Storage::disk('public')->delete($oldPath);
+        }
 
         $data = [
             'book' => $book,

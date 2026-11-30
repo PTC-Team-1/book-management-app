@@ -55,8 +55,16 @@ class Book extends Model
         });
     }
 
+    public function hasLendableIsbn(): bool
+    {
+        return preg_match('/\A(?:\d{13}|\d{9}[\dX])\z/', $this->normalized_isbn ?? '') === 1;
+    }
+
     public function canRequestBook(): bool
     {
+        if (! $this->hasLendableIsbn()) {
+            return false;
+        }
         // 貸出状態
         $isRentalAvailable = $this->isAvailable();
         // 貸出申請状態

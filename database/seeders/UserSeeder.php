@@ -39,7 +39,6 @@ class UserSeeder extends Seeder
             '渡辺直樹',
             '小林由佳',
             '加藤大輔',
-            '吉田真由',
         ];
 
         foreach ($employeeNames as $index => $name) {

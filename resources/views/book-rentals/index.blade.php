@@ -24,12 +24,14 @@
         </div>
     @endif
 
+    @if ($errors->any())
+        <div class="alert alert-danger mb-4" role="alert">{{ $errors->first() }}</div>
+    @endif
+
     <div class="tab-content">
         <div
             class="tab-pane fade show active"
             id="return-batch-pane"
-            role="tabpanel"
-            aria-labelledby="return-batch-tab"
         >
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body p-4">
@@ -48,8 +50,7 @@
                         </button>
                     </div>
                     <div class="form-text">
-                        リーダーが読み取り後にEnterを送る設定なら自動で追加されます。<br>
-                        Enterを送らない場合は「ISBNを追加」を押してください。
+                        ISBNを読み取ると自動で追加されます。
                         ISBNを追加した後も次の読み取りを続けられます。
                     </div>
                     <div id="return-scan-status" class="small mt-2" role="status" aria-live="polite"></div>
@@ -100,6 +101,8 @@
         </div>
     </div>
 
+    @include('partials.rental-by-id', ['action' => '返却', 'url' => route('admin.books.rentals.return.batch-store')])
+
     <script>
         (() => {
             const maxBooks = 10;
@@ -110,7 +113,6 @@
             const saveButton = document.getElementById('save-return-batch');
             const scanStatus = document.getElementById('return-scan-status');
             const batchForm = document.getElementById('return-batch-form');
-            const batchTab = document.getElementById('return-batch-tab');
             const lookupUrl = batchForm.dataset.lookupUrl;
             const restoredIsbns = JSON.parse(batchForm.dataset.restoredBooks || '[]');
 
@@ -256,9 +258,7 @@
                 } finally {
                     processingLookups = false;
                     updateControls();
-                    if (batchTab.classList.contains('active')) {
-                        isbnInput.focus();
-                    }
+                    isbnInput.focus();
                 }
             };
 
@@ -340,14 +340,10 @@
 
             addButton.addEventListener('click', addScannedIsbn);
 
-            batchTab.addEventListener('shown.bs.tab', () => {
-                isbnInput.focus();
-            });
-
             renderQueue();
             if (queue.some((item) => item.status === 'pending')) {
                 processPendingLookups();
-            } else if (batchTab.classList.contains('active')) {
+            } else {
                 isbnInput.focus();
             }
         })();

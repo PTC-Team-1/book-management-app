@@ -15,6 +15,7 @@ class RentalLifecycleSeederTest extends TestCase
     {
         $this->seed();
 
+        $this->assertDatabaseCount('users', 10);
         $this->assertDatabaseCount('book_rental_requests', 100);
         $this->assertSame(25, BookRentalRequest::query()->where('status', BookRentalRequest::STATUS_PENDING)->count());
         $this->assertSame(25, BookRentalRequest::query()->where('status', BookRentalRequest::STATUS_APPROVED)->count());

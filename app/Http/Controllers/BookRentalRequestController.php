@@ -25,6 +25,10 @@ class BookRentalRequestController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if (! $lockedBook->hasLendableIsbn()) {
+                return ['created' => false, 'message' => '貸出にはISBNの登録が必要です。'];
+            }
+
             if (! $lockedBook->isAvailable()) {
                 return ['created' => false, 'message' => 'この書籍は現在貸出中です。'];
             }
@@ -78,10 +82,14 @@ class BookRentalRequestController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if (! $book->hasLendableIsbn()) {
+                return ['approved' => false, 'error' => '承認するには書籍のISBNを登録してください。'];
+            }
+
             if ($rentalRequest->status !== BookRentalRequest::STATUS_PENDING || ! $book->isAvailable()) {
                 return [
                     'approved' => false,
-                    'title' => $book->title,
+                    'error' => "「{$book->title}」の貸出申請は承認できませんでした。",
                 ];
             }
 
@@ -111,7 +119,7 @@ class BookRentalRequestController extends Controller
         if (! $result['approved']) {
             return redirect()
                 ->route('admin.books.rentals.request.index')
-                ->with('status', "「{$result['title']}」はすでに貸出中のため、承認できませんでした。");
+                ->with('error', $result['error']);
         }
 
         return redirect()
