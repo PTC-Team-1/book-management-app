@@ -22,7 +22,7 @@
             <label for="lend-batch-isbn" class="form-label fw-semibold">ISBNバーコード</label>
             <div class="input-group">
                 <input type="text" class="form-control" id="lend-batch-isbn"
-                       placeholder="バーコードリーダーで読み取ってください" autocomplete="off">
+                       placeholder="バーコードリーダーで読み取ってください" autocomplete="off" autofocus>
                 <button type="button" class="btn btn-primary" id="add-lend-isbn">ISBNを追加</button>
             </div>
             <div class="form-text">
@@ -167,6 +167,8 @@
             };
 
             const addIsbn = () => {
+                clearAutoScanTimer();
+
                 const isbn = input.value.replace(/[\s-]+/g, '').trim().toUpperCase();
                 if (!isbn) return setStatus('先にISBNを読み取ってください。', true);
                 if (!/^(?:\d{13}|\d{9}[\dX])$/.test(isbn)) return setStatus('ISBNを正しく読み取れませんでした。再度スキャンしてください。', true);
@@ -178,6 +180,28 @@
                 render();
                 processQueue();
             };
+
+            let autoScanTimer = null;
+
+            const clearAutoScanTimer = () => {
+                if (autoScanTimer !== null) {
+                    clearTimeout(autoScanTimer);
+                    autoScanTimer = null;
+                }
+            };
+
+            input.addEventListener('input', () => {
+                clearAutoScanTimer();
+
+                const normalized = input.value.replace(/[\s-]+/g, '').trim().toUpperCase();
+
+                if (/^(?:\d{13}|\d{9}[\dX])$/.test(normalized)) {
+                    autoScanTimer = setTimeout(() => {
+                        autoScanTimer = null;
+                        addIsbn();
+                    }, 80);
+                }
+            });
 
             input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); addIsbn(); } });
             addButton.addEventListener('click', addIsbn);

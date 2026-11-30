@@ -8,6 +8,7 @@
                 id="batch-isbn"
                 placeholder="バーコードリーダーで読み取ってください"
                 autocomplete="off"
+                autofocus
             >
             <button type="button" class="btn btn-primary" id="add-isbn">
                 ISBNを追加
@@ -309,6 +310,7 @@
     };
 
     const addScannedIsbn = () => {
+        clearAutoScanTimer();
         const isbn = isbnInput.value.replace(/[\s-]+/g, '').trim().toUpperCase();
 
         if (!isbn) {
@@ -409,6 +411,29 @@
             isbnInput.focus();
         }
     };
+
+    let autoScanTimer = null;
+
+    const clearAutoScanTimer = () => {
+        if (autoScanTimer !== null) {
+            clearTimeout(autoScanTimer);
+            autoScanTimer = null;
+        }
+    };
+
+    isbnInput.addEventListener('input', () => {
+        clearAutoScanTimer();
+
+    const normalized = isbnInput.value.replace(/[\s-]+/g, '').trim().toUpperCase();
+
+    // 13桁（ISBN-13）または10桁（ISBN-10）の形式になったら少し待って自動追加
+    if (/^(?:\d{13}|\d{9}[\dX])$/.test(normalized)) {
+        autoScanTimer = setTimeout(() => {
+            autoScanTimer = null;
+            addScannedIsbn();
+        }, 80);
+    }
+});
 
     isbnInput.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') {

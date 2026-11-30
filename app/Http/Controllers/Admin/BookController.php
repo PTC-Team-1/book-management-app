@@ -101,7 +101,6 @@ class BookController extends Controller
             'isbn' => $isbn,
             'mode' => $mode,
         ]);
-
         $validatedData = $request->validate([
             'isbn' => ['required', 'regex:/\A(?:\d{13}|\d{9}[\dX])\z/'],
             'mode' => ['nullable', 'in:create,return,lend'],
@@ -204,8 +203,7 @@ class BookController extends Controller
         Request $request,
         ActivityLogger $activityLogger,
         CoverImageStorageService $coverImageStorageService,
-    ): RedirectResponse
-    {
+    ): RedirectResponse {
         $books = $request->input('books');
         if (is_array($books)) {
             foreach ($books as $index => $book) {
@@ -340,12 +338,12 @@ class BookController extends Controller
         $title = trim($validatedData['title'] ?? '');
 
         $books = Book::query()
-            ->when($title !== '', fn ($query) => $query->where('title', 'like', "%{$title}%"))
+            ->when($title !== '', fn($query) => $query->where('title', 'like', "%{$title}%"))
             ->latest()
             ->orderByDesc('id')
             ->limit(10)
             ->get(['id', 'title', 'author', 'isbn'])
-            ->map(fn (Book $book) => [
+            ->map(fn(Book $book) => [
                 'id' => $book->id,
                 'title' => $book->title,
                 'author' => $book->author,
