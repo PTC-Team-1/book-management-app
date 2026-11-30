@@ -8,6 +8,10 @@
         <p class="text-secondary mb-0">社員IDまたは社員名で検索して、社員情報を編集できます。</p>
     </div>
 
+    @error('id')
+        <div class="alert alert-danger" role="alert">{{ $message }}</div>
+    @enderror
+
     @if (isset($user))
 
         <div class="card border-0 shadow-sm">

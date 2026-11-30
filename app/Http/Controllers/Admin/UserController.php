@@ -108,7 +108,7 @@ class UserController extends Controller
             ->orderByDesc('id')
             ->limit(10)
             ->get(['id', 'name', 'email', 'role'])
-            ->map(fn (User $user) => [
+            ->map(fn(User $user) => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
@@ -185,11 +185,13 @@ class UserController extends Controller
         $actor = $request->user();
 
         if ($user->is($actor)) {
-            return back()->withErrors(['id' => '自分自身を削除することはできません。']);
+            return redirect()->route('admin.users.edit')
+                ->withErrors(['id' => '自分自身を削除することはできません。']);
         }
 
         if ($user->role === User::ROLE_ADMIN && User::query()->where('role', User::ROLE_ADMIN)->count() <= 1) {
-            return back()->withErrors(['id' => '最後の管理者を削除することはできません。']);
+            return redirect()->route('admin.users.edit')
+                ->withErrors(['id' => '最後の管理者を削除することはできません。']);
         }
 
         DB::transaction(function () use ($user, $actor, $activityLogger): void {

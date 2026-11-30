@@ -14,12 +14,16 @@ class AdminUserDeletionTest extends TestCase
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
 
-        $response = $this->actingAs($admin)->from(route('admin.users.edit'))
+        $response = $this->actingAs($admin)
+            ->from(route('admin.users.delete.confirm'))
+            ->followingRedirects()
             ->post(route('admin.users.destroy'), ['id' => $admin->id]);
 
         $response
-            ->assertRedirect(route('admin.users.edit'))
-            ->assertSessionHasErrors(['id' => '自分自身を削除することはできません。']);
+            ->assertOk()
+            ->assertViewIs('users.edit')
+            ->assertViewHas('users')
+            ->assertSee('自分自身を削除することはできません。');
         $this->assertDatabaseHas('users', ['id' => $admin->id]);
     }
 }
