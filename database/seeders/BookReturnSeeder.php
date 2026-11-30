@@ -11,13 +11,12 @@ class BookReturnSeeder extends Seeder
 {
     public function run(): void
     {
+        $titles = BookSeeder::titles();
         $bookIds = DB::table('books')
-            ->orderBy('id')
-            ->offset(50)
-            ->limit(50)
+            ->whereIn('title', array_slice($titles, intdiv(count($titles), 2)))
             ->pluck('id');
 
-        if ($bookIds->count() < 50) {
+        if ($bookIds->isEmpty()) {
             throw new RuntimeException('BookSeeder を先に実行してください。');
         }
 

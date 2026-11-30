@@ -9,7 +9,10 @@ class CommentSeeder extends Seeder
 {
     public function run(): void
     {
-        $books = DB::table('books')->orderBy('id')->get(['id', 'title']);
+        $books = DB::table('books')
+            ->whereIn('title', BookSeeder::titles())
+            ->orderBy('id')
+            ->get(['id', 'title']);
         $userIds = DB::table('users')->where('role', 'general')->pluck('id');
 
         foreach ($books as $bookIndex => $book) {

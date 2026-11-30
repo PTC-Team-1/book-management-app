@@ -3,11 +3,38 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Http\File;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class BookSeeder extends Seeder
 {
+    // Place the supplied JPEGs in database/seeders/covers.
+    private const BOOKS = [
+        ['新編 銀河鉄道の夜', '宮沢賢治', '新潮社', 'gingatetsudounoyoru', '小説'],
+        ['やまなし', '宮沢賢治', '今人舎', 'yamanashi', '小説'],
+        ['吾輩は猫である', '夏目漱石', '宝島社', 'wagahaihanekodearu', '小説'],
+        ['細雪（上）', '谷崎潤一郎', '新潮社', 'sasameyukil', '小説'],
+        ['変な家', '雨穴', '飛鳥新社', 'hennaie', '小説'],
+        ['身近なキノコ図鑑', '秋山弘之', '家の光協会', 'kinoko', 'その他'],
+        ['海の本', '吉野雄輔', '角川書店', 'umi', 'その他'],
+        ['犬だもの。 増補改訂版', null, 'マガジンハウス', 'inu', '雑誌・ムック'],
+        ['告白', '湊かなえ', null, 'kokuhaku', '小説'],
+        ['人間失格', '太宰治', '新潮社', 'ningen', '小説'],
+        ['羅生門・鼻・芋粥', '芥川龍之介', 'KADOKAWA', 'rashoumon', '小説'],
+        ['走れメロス', '太宰治', 'KADOKAWA', 'merosu', '小説'],
+        ['猫専門医が教える 猫を飼う前に読む本', '富田園子', '誠文堂新光社', 'neko', 'その他'],
+        ['人間椅子', '江戸川乱歩', 'KADOKAWA', 'isu_', '小説'],
+        ['深海生物大事典', '佐藤孝子', '成美堂出版', 'shinkai', 'その他'],
+    ];
+
+    /** @return list<string> */
+    public static function titles(): array
+    {
+        return array_column(self::BOOKS, 0);
+    }
+
     public function run(): void
     {
         $categoryIds = DB::table('categories')->pluck('id', 'name');
@@ -16,95 +43,31 @@ class BookSeeder extends Seeder
             throw new RuntimeException('categories に name="小説" のレコードが見つかりません。先に CategorySeeder を実行してください。');
         }
 
-        $books = [
-            [
-                'title' => '吾輩は猫である',
-                'author' => '夏目漱石',
-                'publisher' => '岩波書店',
-                'isbn' => '9784003101018',
-                'published_date' => '1905-10-06',
-                'description' => '猫の視点から人間社会を描いた夏目漱石の代表作。',
-                'cover_image_path' => null,
-                'category_name' => '小説',
-            ],
-            [
-                'title' => 'こころ',
-                'author' => '夏目漱石',
-                'publisher' => '岩波書店',
-                'isbn' => '9784003101117',
-                'published_date' => '1914-09-20',
-                'description' => '人間の孤独や罪悪感を描いた小説。',
-                'cover_image_path' => null,
-                'category_name' => '小説',
-            ],
-            [
-                'title' => '人間失格',
-                'author' => '太宰治',
-                'publisher' => '新潮社',
-                'isbn' => '9784101006055',
-                'published_date' => '1948-07-25',
-                'description' => '主人公の人生を通して人間の内面を描いた作品。',
-                'cover_image_path' => null,
-                'category_name' => '小説',
-            ],
-            [
-                'title' => '走れメロス',
-                'author' => '太宰治',
-                'publisher' => '新潮社',
-                'isbn' => '9784101006062',
-                'published_date' => '1940-05-01',
-                'description' => '友情と信頼をテーマにした短編小説。',
-                'cover_image_path' => null,
-                'status' => 'available',
-                'category_name' => '小説',
-            ],
-            [
-                'title' => '羅生門',
-                'author' => '芥川龍之介',
-                'publisher' => '新潮社',
-                'isbn' => '9784101025019',
-                'published_date' => '1915-11-01',
-                'description' => '極限状態に置かれた人間の心理を描いた短編小説。',
-                'cover_image_path' => null,
-                'category_name' => '小説',
-            ],
-        ];
-
-        $categoryNames = array_keys($categoryIds->all());
-
-        for ($number = 6; $number <= 100; $number++) {
-            $books[] = [
-                'title' => sprintf('サンプル書籍 %03d', $number),
-                'author' => sprintf('著者 %02d', (($number - 1) % 20) + 1),
-                'publisher' => sprintf('出版社 %02d', (($number - 1) % 10) + 1),
-                'isbn' => sprintf('978400%07d', $number),
-                'published_date' => sprintf(
-                    '2020-%02d-%02d',
-                    (($number - 1) % 12) + 1,
-                    (($number - 1) % 28) + 1,
-                ),
-                'description' => sprintf('無限スクロール表示の確認用に登録するサンプル書籍 %03d。', $number),
-                'cover_image_path' => null,
-                'category_name' => $categoryNames[($number - 1) % count($categoryNames)],
-            ];
-        }
-
+        $coverDisk = Storage::disk('public');
         $now = now();
 
-        foreach ($books as $book) {
-            $categoryName = $book['category_name'] ?? '小説';
-            $categoryId = $categoryIds[$categoryName] ?? $categoryIds['小説'];
+        foreach (self::BOOKS as [$title, $author, $publisher, $filename, $category]) {
+            $filename .= '.jpg';
+            $path = "books/seeders/{$filename}";
+            $source = __DIR__."/covers/{$filename}";
+            $book = [
+                'author' => $author,
+                'publisher' => $publisher,
+                'category_id' => $categoryIds[$category] ?? $categoryIds['小説'],
+                'updated_at' => $now,
+            ];
 
-            unset($book['status_code'], $book['category_name']);
-            $book['normalized_isbn'] = strtoupper(preg_replace('/[\s-]+/', '', $book['isbn']) ?? '');
+            if (is_file($source) && $coverDisk->putFileAs('books/seeders', new File($source), $filename) === false) {
+                throw new RuntimeException("表紙画像を保存できませんでした。 {$filename}");
+            }
+
+            if ($coverDisk->exists($path)) {
+                $book['cover_image_path'] = $path;
+            }
 
             DB::table('books')->updateOrInsert(
-                ['title' => $book['title']],
-                array_merge($book, [
-                    'category_id' => $categoryId,
-                    'updated_at' => $now,
-                    'created_at' => $now,
-                ])
+                ['title' => $title],
+                fn (bool $exists) => $exists ? $book : $book + ['created_at' => $now],
             );
         }
     }

@@ -10,15 +10,19 @@ class BookRentalRequestSeeder extends Seeder
 {
     public function run(): void
     {
-        $bookIds = DB::table('books')->orderBy('id')->limit(50)->pluck('id');
+        $titles = BookSeeder::titles();
+        $bookIds = DB::table('books')
+            ->whereIn('title', array_slice($titles, 0, intdiv(count($titles), 2)))
+            ->orderBy('id')
+            ->pluck('id');
         $userIds = DB::table('users')->where('role', 'general')->pluck('id');
 
-        if ($bookIds->count() < 50 || $userIds->isEmpty()) {
+        if ($bookIds->isEmpty() || $userIds->isEmpty()) {
             throw new RuntimeException('BookSeeder と UserSeeder を先に実行してください。');
         }
 
         foreach ($bookIds->values() as $index => $bookId) {
-            $now = now()->subMinutes(50 - $index);
+            $now = now()->subMinutes($bookIds->count() - $index);
 
             DB::table('book_rental_requests')->updateOrInsert(
                 [
