@@ -31,10 +31,21 @@ class UserSeeder extends Seeder
             ],
         ];
 
-        for ($number = 3; $number <= 29; $number++) {
+        $employeeNames = [
+            '鈴木一郎',
+            '田中美咲',
+            '高橋健太',
+            '伊藤彩',
+            '渡辺直樹',
+            '小林由佳',
+            '加藤大輔',
+            '吉田真由',
+        ];
+
+        foreach ($employeeNames as $index => $name) {
             $users[] = [
-                'name' => sprintf('社員 %02d', $number),
-                'email' => sprintf('employee%02d@example.com', $number),
+                'name' => $name,
+                'email' => sprintf('employee%02d@example.com', $index + 3),
                 'password' => Hash::make('password'),
                 'role' => 'general',
             ];
