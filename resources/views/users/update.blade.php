@@ -10,7 +10,7 @@
     </div>
 
     <div class="alert alert-success" role="alert">
-        社員情報を正常に更新しました。
+        社員情報を更新しました。
     </div>
 
     <div class="card border-0 shadow-sm">
