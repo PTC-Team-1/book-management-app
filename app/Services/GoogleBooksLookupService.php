@@ -18,13 +18,18 @@ class GoogleBooksLookupService implements BookMetadataProvider
             throw new BookMetadataProviderConfigurationException('Google Books APIキーが設定されていません。');
         }
 
-        $response = Http::timeout(config('services.google_books.timeout'))
-            ->get(config('services.google_books.base_url'), [
-                'q' => "isbn:{$isbn}",
-                'maxResults' => 1,
-                'printType' => 'books',
-                'key' => $apiKey,
-            ]);
+        $request = Http::timeout(config('services.google_books.timeout'));
+        $proxy = config('services.google_books.proxy');
+        if (is_string($proxy) && $proxy !== '') {
+            $request->withOptions(['proxy' => $proxy]);
+        }
+
+        $response = $request->get(config('services.google_books.base_url'), [
+            'q' => "isbn:{$isbn}",
+            'maxResults' => 1,
+            'printType' => 'books',
+            'key' => $apiKey,
+        ]);
         $response->throw();
 
         $volumeInfo = $response->json('items.0.volumeInfo');

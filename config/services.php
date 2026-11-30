@@ -42,6 +42,7 @@ return [
     'google_books' => [
         'base_url' => env('GOOGLE_BOOKS_BASE_URL', 'https://www.googleapis.com/books/v1/volumes'),
         'api_key' => env('GOOGLE_BOOKS_API_KEY'),
+        'proxy' => env('GOOGLE_BOOKS_PROXY'),
         'timeout' => (int) env('GOOGLE_BOOKS_TIMEOUT', 15),
     ],
     'book_metadata' => [
@@ -52,6 +53,7 @@ return [
         ],
     ],
     'book_cover' => [
+        'proxy' => env('BOOK_COVER_PROXY'),
         'timeout' => (int) env('BOOK_COVER_TIMEOUT', 15),
         'allowed_hosts' => array_filter(array_map(
             'trim',
