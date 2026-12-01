@@ -43,6 +43,29 @@ class BookRentalRequestStoreTest extends TestCase
         $this->assertDatabaseCount('book_rental_requests', 1);
     }
 
+    public function test_another_users_pending_request_does_not_block_an_available_book(): void
+    {
+        $this->withoutVite();
+        $firstUser = User::factory()->create(['role' => User::ROLE_GENERAL]);
+        $secondUser = User::factory()->create(['role' => User::ROLE_GENERAL]);
+        $book = $this->createBook();
+        $detailUrl = route('books.detail', $book);
+        $requestUrl = route('books.rentals.request.store', $book);
+
+        $this->actingAs($firstUser)->post($requestUrl)->assertSessionHas('status');
+        $this->get($detailUrl)
+            ->assertOk()
+            ->assertSee('貸出申請中')
+            ->assertDontSee('action="'.$requestUrl.'"', false);
+
+        $this->actingAs($secondUser)->get($detailUrl)
+            ->assertOk()
+            ->assertSee('action="'.$requestUrl.'"', false)
+            ->assertDontSee('貸出申請中');
+        $this->post($requestUrl)->assertSessionHas('status', '貸出申請を送信しました。');
+        $this->assertDatabaseCount('book_rental_requests', 2);
+    }
+
     public function test_an_admin_cannot_create_a_rental_request(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);

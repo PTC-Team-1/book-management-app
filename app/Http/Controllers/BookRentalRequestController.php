@@ -33,7 +33,7 @@ class BookRentalRequestController extends Controller
                 return ['created' => false, 'message' => 'この書籍は現在貸出中です。'];
             }
 
-            if ($lockedBook->bookRentalRequests()->active()->exists()) {
+            if (! $lockedBook->canRequestBook($request->user()->id)) {
                 return ['created' => false, 'message' => 'この書籍にはすでに貸出申請があります。'];
             }
 

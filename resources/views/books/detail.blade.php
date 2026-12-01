@@ -89,7 +89,7 @@
                             @endif
                         </div>
 
-                        @if ($canRequstBook && Auth::user()->role === \App\Models\User::ROLE_GENERAL)
+                        @if ($canRequestBook && Auth::user()->role === \App\Models\User::ROLE_GENERAL)
                             <form action="{{ route('books.rentals.request.store', ['book' => $book]) }}" method="POST" class="d-inline-flex">
                                 @csrf
                                 <button type="submit" class="btn btn-primary">
@@ -102,7 +102,7 @@
                             </span>
                         @elseif (! $book->hasLendableIsbn() && Auth::user()->role === \App\Models\User::ROLE_GENERAL)
                             <span class="small text-secondary">貸出にはISBNの登録が必要です。</span>
-                        @elseif ($book->isAvailable() && Auth::user()->role === \App\Models\User::ROLE_GENERAL)
+                        @elseif ($currentUserRentalStatus === \App\Models\BookRentalRequest::STATUS_PENDING && Auth::user()->role === \App\Models\User::ROLE_GENERAL)
                             <span class="badge bg-warning text-dark">
                                 貸出申請中
                             </span>

@@ -60,7 +60,7 @@ class Book extends Model
         return preg_match('/\A(?:\d{13}|\d{9}[\dX])\z/', $this->normalized_isbn ?? '') === 1;
     }
 
-    public function canRequestBook(): bool
+    public function canRequestBook(int $userId): bool
     {
         if (! $this->hasLendableIsbn()) {
             return false;
@@ -68,7 +68,7 @@ class Book extends Model
         // 貸出状態
         $isRentalAvailable = $this->isAvailable();
         // 貸出申請状態
-        $hasRentalRequest = $this->bookRentalRequests()->active()->exists();
+        $hasRentalRequest = $this->bookRentalRequests()->where('user_id', $userId)->active()->exists();
 
         return $isRentalAvailable && ! $hasRentalRequest;
     }

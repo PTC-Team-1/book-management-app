@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Book;
+use App\Models\BookRentalRequest;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -27,26 +28,24 @@ class BookReturnSeeder extends Seeder
         }
 
         foreach ($bookIds->values() as $index => $bookId) {
-            $now = now()->subMinutes(50 - $index);
+            DB::transaction(function () use ($bookId, $bookIds, $index, $userIds): void {
+                $book = Book::query()->lockForUpdate()->find($bookId);
 
-            DB::table('books')
-                ->where('id', $bookId)
-                ->update([
-                    'status' => Book::STATUS_RENTED,
+                if ($book === null || ! $book->isAvailable() || $book->bookRentalRequests()->exists()) {
+                    return;
+                }
+
+                $now = now()->subMinutes($bookIds->count() - $index);
+                DB::table('book_rental_requests')->insert([
+                    'book_id' => $bookId,
+                    'user_id' => $userIds[$index % $userIds->count()],
+                    'status' => BookRentalRequest::STATUS_LENT,
+                    'created_at' => $now,
                     'updated_at' => $now,
                 ]);
 
-            DB::table('book_rental_requests')->updateOrInsert(
-                [
-                    'book_id' => $bookId,
-                    'user_id' => $userIds[$index % $userIds->count()],
-                ],
-                [
-                    'status' => 'lent',
-                    'updated_at' => $now,
-                    'created_at' => $now,
-                ]
-            );
+                $book->update(['status' => Book::STATUS_RENTED]);
+            });
         }
     }
 }
